@@ -50,14 +50,27 @@ class Settings:
             f"@{self.MYSQL_HOST}:{self.MYSQL_PORT}/{self.MYSQL_DB}?charset=utf8mb4"
         )
 
+    INTENT_MODEL_PATH = _get("INTENT_MODEL_PATH")
+    INTENT_ADAPTER = _get("INTENT_ADAPTER")
+    INTENT_DEVICE = _get("INTENT_DEVICE", "cpu")
+    INTENT_MAX_LENGTH = _get_int("INTENT_MAX_LENGTH", 256)
+    INTENT_THRESHOLD = float(_get("INTENT_THRESHOLD", "0.65"))
+    INTENT_LABEL_MAP = _get("INTENT_LABEL_MAP", "{}")
+    INTENT_BASE_URL = _get("INTENT_BASE_URL")
+    INTENT_MODEL = _get("INTENT_MODEL", "intent")
+    INTENT_PROMPT = _get("INTENT_PROMPT", (
+        "只输出一个意图标签。商品 product，库存 inventory，订单 order，销售分析 analytics，"
+        "跨领域查询 agent，制度和售后文档 knowledge，普通交流 chat，不明确 unknown。"
+    ))
+
     # ---------- LLM ----------
-    LLM_BASE_URL: str = _get("LLM_BASE_URL", "https://api.openai.com/v1")
+    LLM_BASE_URL: str = _get("LLM_BASE_URL", "http://127.0.0.1:8001/v1")
     LLM_API_KEY: str = _get("LLM_API_KEY", "")
-    LLM_MODEL: str = _get("LLM_MODEL", "gpt-4o-mini")
+    LLM_MODEL: str = _get("LLM_MODEL", "qwen8b")
     LLM_TEMPERATURE: float = float(_get("LLM_TEMPERATURE", "0.3"))
 
     # ---------- Embedding ----------
-    EMBEDDING_BASE_URL: str = _get("EMBEDDING_BASE_URL", "https://api.openai.com/v1")
+    EMBEDDING_BASE_URL: str = _get("EMBEDDING_BASE_URL", "http://127.0.0.1:8001/v1")
     EMBEDDING_API_KEY: str = _get("EMBEDDING_API_KEY", "")
     EMBEDDING_MODEL: str = _get("EMBEDDING_MODEL", "text-embedding-3-small")
 

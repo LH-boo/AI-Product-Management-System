@@ -15,6 +15,8 @@ from database import SessionLocal
 from models.agent_log import AgentLog
 from models.chat_history import ChatHistory
 from rag import rag_search
+from agent import agentclient
+from services import intent
 from utils.llm import chat
 
 logger = logging.getLogger("services.ai")
@@ -22,28 +24,42 @@ logger = logging.getLogger("services.ai")
 # 未命中知识库时直接问答的系统提示词
 DIRECT_SYSTEM_PROMPT = (
     "你是「AI智能商品管理系统」的智能助手，负责解答商品、库存、订单、售后等业务问题。"
-    "回答要简洁、专业、条理清晰；如果问题涉及具体经营数据，建议用户在商品 Agent 中查看实时数据。"
+    "回答要简洁、专业、条理清晰；如果问题涉及具体经营数据，请用户补充明确的查询对象，禁止虚构实时数据。"
 )
 
 
 def chat_with_ai(question: str, session_id: str = "default", db: Optional[Session] = None) -> dict:
-    """普通问答：先 RAG 检索再回答，未命中知识库时退化为直接问大模型。"""
+    """启用意图模型时按预测分流，否则沿用原问答逻辑。"""
     started = time.time()
     text = (question or "").strip()
     session_id = session_id or "default"
 
-    # 一次检索同时拿到「是否命中」与答案
-    rag_result = rag_search.rag_answer(text)
-    refs: List[str] = rag_result.get("refs") or []
-
-    if refs:
-        answer = rag_result["answer"]
+    extra = {}
+    refs: List[str] = []
+    if intent.enabled():
+        prediction = intent.predict(text)
+        extra["intent"] = prediction
+        route = prediction["route"]
+        if route == "agent":
+            result = agentclient.run_agent(text, session_id, db, label=prediction["label"])
+            answer = result["answer"]
+            extra.update(agent=result["agent"], tool_calls=result["tool_calls"])
+        elif route == "rag":
+            result = rag_search.rag_answer(text)
+            answer, refs = result["answer"], result["refs"]
+        elif route == "chat":
+            answer = _direct_answer(text)
+        else:
+            answer = "请再说明一下想查询的内容，例如商品名称、库存、订单号、销售时段或售后政策。"
     else:
-        answer = _direct_answer(text)
+        result = rag_search.rag_answer(text)
+        refs = result.get("refs") or []
+        answer = result["answer"] if refs else _direct_answer(text)
 
     elapsed_ms = int((time.time() - started) * 1000)
     _save_history(db, session_id, text, answer, "chat", ",".join(refs), elapsed_ms)
     return {
+        **extra,
         "answer": answer,
         "session_id": session_id,
         "refs": refs,

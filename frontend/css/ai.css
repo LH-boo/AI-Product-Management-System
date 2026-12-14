@@ -78,8 +78,8 @@
 /* ---------------- AI 悬浮窗 ---------------- */
 .ai-float { position: fixed; right: 24px; bottom: 24px; z-index: 1500; }
 .ai-float-btn {
-  width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(135deg, #2f6bff, #5b8bff);
-  color: #fff; font-size: 24px; box-shadow: 0 8px 22px rgba(47, 107, 255, .42);
+  width: 54px; height: 54px; border-radius: 50%; background: #114f49;
+  color: #fff; font-size: 24px; box-shadow: 0 8px 22px rgba(12, 80, 70, .42);
   display: flex; align-items: center; justify-content: center; transition: transform .18s;
 }
 .ai-float-btn:hover { transform: scale(1.07); }
@@ -91,7 +91,7 @@
 .ai-float-panel.show { display: flex; animation: modalIn .2s ease; }
 .ai-float-header {
   display: flex; align-items: center; gap: 8px; padding: 10px 14px;
-  background: linear-gradient(135deg, #2f6bff, #5b8bff); color: #fff;
+  background: #114f49; color: #fff;
 }
 .ai-float-header .ai-float-title { font-size: 14px; font-weight: 600; }
 .ai-mode-switch { margin-left: auto; display: flex; background: rgba(255, 255, 255, .2); border-radius: 20px; padding: 2px; }
@@ -221,3 +221,6 @@
 @media (max-width: 480px) {
   .ai-float-panel { width: calc(100vw - 32px); height: 70vh; }
 }
+
+.ai-float-btn .glyph { width:24px;height:24px }
+.ai-float-panel {max-width:calc(100vw - 36px)}

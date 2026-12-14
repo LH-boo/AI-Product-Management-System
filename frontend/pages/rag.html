@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RAG知识库 - AI智能商品管理系统</title>
+  <title>RAG知识库 - 衡序商品管理</title>
   <link rel="stylesheet" href="../css/common.css">
   <link rel="stylesheet" href="../css/layout.css">
   <link rel="stylesheet" href="../css/ai.css">
@@ -21,7 +21,7 @@
 
     <div class="card">
       <div class="card-head">
-        <div class="card-title">📤 上传知识文档</div>
+        <div class="card-title">上传知识文档</div>
         <span class="card-sub">仅支持 .txt / .md</span>
       </div>
       <div class="card-body">
@@ -35,7 +35,7 @@
           <input type="file" id="uploadFile" accept=".txt,.md" class="form-control" style="min-width:240px;">
           <button class="btn btn-primary" id="uploadBtn" type="button">上传并索引</button>
           <div class="spacer"></div>
-          <button class="btn btn-default" id="reindexBtn" type="button">🔄 重建索引</button>
+          <button class="btn btn-default" id="reindexBtn" type="button">重建索引</button>
         </div>
         <div class="form-hint mt-8">上传后会写入 knowledge 目录并做增量索引；「重建索引」会清空向量库后全量重新加载知识库目录。</div>
       </div>
@@ -43,7 +43,7 @@
 
     <div class="card">
       <div class="card-head">
-        <div class="card-title">📚 知识文档列表</div>
+        <div class="card-title">知识文档列表</div>
         <span class="card-sub" id="docCount"></span>
       </div>
       <div class="table-wrap">
@@ -65,7 +65,7 @@
 
     <div class="card">
       <div class="card-head">
-        <div class="card-title">🔍 知识库测试</div>
+        <div class="card-title">知识库测试</div>
         <span class="card-sub">检索 Top K 结果与答案</span>
       </div>
       <div class="card-body">

@@ -9,27 +9,23 @@
 
   /* ---------------- 统计卡片 ---------------- */
   function renderStats(d) {
-    var cards = [
-      { icon: '📦', cls: 'blue', label: '商品总数', value: formatNumber(d.product_count) },
-      { icon: '🧾', cls: 'cyan', label: '订单总数', value: formatNumber(d.order_count) },
-      { icon: '💰', cls: 'green', label: '销售总额', value: formatMoney(d.sales_amount) },
-      { icon: '🏬', cls: 'purple', label: '库存总量', value: formatNumber(d.stock_total) },
-      { icon: '👥', cls: 'orange', label: '客户数量', value: formatNumber(d.customer_count) },
-      { icon: '⏳', cls: 'orange', label: '待处理订单', value: formatNumber(d.pending_order_count) },
-      { icon: '⚠️', cls: 'red', label: '库存预警数', value: formatNumber(d.low_stock_count) },
-      { icon: '📅', cls: 'blue', label: '今日订单', value: formatNumber(d.today_order_count) }
+    var metrics = [
+      ['销售总额', formatMoney(d.sales_amount), 'analytics', '今日订单', d.today_order_count, 'order'],
+      ['订单总数', formatNumber(d.order_count), 'order', '待处理订单', d.pending_order_count, 'order'],
+      ['商品总数', formatNumber(d.product_count), 'product', '客户数量', d.customer_count, 'customer'],
+      ['库存总量', formatNumber(d.stock_total), 'inventory', '库存预警', d.low_stock_count, 'inventory']
     ];
-    document.getElementById('statGrid').innerHTML = cards.map(function (c) {
-      return '<div class="stat-card">' +
-        '<div class="stat-icon ' + c.cls + '">' + c.icon + '</div>' +
-        '<div class="stat-info"><div class="stat-value">' + c.value + '</div>' +
-        '<div class="stat-label">' + c.label + '</div></div></div>';
+    document.getElementById('statGrid').innerHTML = metrics.map(function (m) {
+      return '<section class="metric"><a href="' + m[2] + '.html">' + m[0] +
+        '<span aria-hidden="true">↗</span><strong>' + m[1] + '</strong></a>' +
+        '<a class="metric-detail" href="' + m[5] + '.html">' + m[3] +
+        '<b>' + formatNumber(m[4]) + '</b></a></section>';
     }).join('');
   }
 
   function loadStats() {
     return API.analytics.overview().then(renderStats).catch(function (e) {
-      toast(e.message, 'error');
+      document.getElementById('statGrid').textContent = '经营数据暂时不可用，请检查后端连接后刷新。';
     });
   }
 
@@ -38,7 +34,10 @@
     if (typeof echarts === 'undefined') return null;
     var el = document.getElementById(id);
     if (!el) return null;
-    if (!charts[id]) charts[id] = echarts.init(el);
+    if (!charts[id]) {
+      charts[id] = echarts.init(el);
+      if (window.ResizeObserver) new ResizeObserver(function () { charts[id].resize(); }).observe(el);
+    }
     return charts[id];
   }
 
@@ -46,7 +45,7 @@
     return {
       title: {
         text: text || '暂无数据', left: 'center', top: 'middle',
-        textStyle: { color: '#94a3b8', fontSize: 13, fontWeight: 'normal' }
+        textStyle: { color: '#687c80', fontSize: 13, fontWeight: 'normal' }
       }
     };
   }
@@ -67,20 +66,20 @@
       grid: { left: 8, right: 18, top: 24, bottom: 6, containLabel: true },
       xAxis: {
         type: 'category', boundaryGap: false, data: list.map(function (i) { return i.date; }),
-        axisLine: { lineStyle: { color: '#e5e7eb' } }, axisLabel: { color: '#94a3b8' }
+        axisLine: { lineStyle: { color: '#e5e7eb' } }, axisLabel: { color: '#687c80' }
       },
       yAxis: {
         type: 'value', splitLine: { lineStyle: { color: '#f1f5f9' } },
-        axisLabel: { color: '#94a3b8' }
+        axisLabel: { color: '#687c80' }
       },
       series: [{
         name: '销售额', type: 'line', smooth: true, symbolSize: 6,
         data: list.map(function (i) { return i.amount; }),
-        itemStyle: { color: '#2f6bff' }, lineStyle: { width: 2.5 },
+        itemStyle: { color: '#08796d' }, lineStyle: { width: 2.5 },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(47,107,255,.28)' },
-            { offset: 1, color: 'rgba(47,107,255,.02)' }
+            { offset: 0, color: 'rgba(8,121,109,.28)' },
+            { offset: 1, color: 'rgba(8,121,109,.02)' }
           ])
         }
       }]
@@ -89,11 +88,15 @@
 
   function loadTrend(days) {
     latestTrendDays = days || latestTrendDays;
-    var sub = document.getElementById('trendSub');
-    if (sub) sub.textContent = '近 ' + latestTrendDays + ' 天';
-    return API.analytics.trend(latestTrendDays).then(function (list) {
-      renderTrend(list, latestTrendDays);
-    }).catch(function (e) { toast(e.message, 'error'); });
+    document.querySelectorAll('[data-days]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(Number(btn.dataset.days) === days));
+    });
+    return API.analytics.trend(days).then(function (list) {
+      if (days === latestTrendDays) renderTrend(list, days);
+    }).catch(function () {
+      var chart = getChart('trendChart');
+      if (chart && days === latestTrendDays) chart.setOption(noDataOption('趋势数据暂时不可用'), true);
+    });
   }
 
   /* ---------------- 分类销售饼图 ---------------- */
@@ -103,6 +106,7 @@
     if (!list || !list.length) { chart.setOption(noDataOption(), true); return; }
     chart.setOption({
       tooltip: { trigger: 'item', formatter: '{b}<br/>金额：¥{c}（{d}%）' },
+      color: ['#096e63','#79bdac','#dfae65','#506f8a','#9aaeb2','#a88269'],
       legend: { bottom: 0, type: 'scroll', textStyle: { color: '#64748b', fontSize: 12 } },
       series: [{
         type: 'pie', radius: ['42%', '66%'], center: ['50%', '44%'], avoidLabelOverlap: true,
@@ -129,14 +133,14 @@
         }
       },
       grid: { left: 8, right: 34, top: 16, bottom: 6, containLabel: true },
-      xAxis: { type: 'value', splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#94a3b8' } },
+      xAxis: { type: 'value', splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#687c80' } },
       yAxis: {
         type: 'category', inverse: true, data: list.map(function (i) { return i.name; }),
         axisLine: { lineStyle: { color: '#e5e7eb' } }, axisLabel: { color: '#64748b' }
       },
       series: [{
         type: 'bar', data: list.map(function (i) { return i.sales; }),
-        barWidth: 14, itemStyle: { color: '#2f6bff', borderRadius: [0, 6, 6, 0] },
+        barWidth: 14, itemStyle: { color: '#08796d', borderRadius: [0, 6, 6, 0] },
         label: { show: true, position: 'right', color: '#64748b', fontSize: 11 }
       }]
     }, true);
@@ -153,20 +157,20 @@
       grid: { left: 8, right: 16, top: 34, bottom: 6, containLabel: true },
       xAxis: {
         type: 'category', data: list.map(function (i) { return i.name; }),
-        axisLabel: { color: '#94a3b8', interval: 0, rotate: 26, fontSize: 11 },
+        axisLabel: { color: '#687c80', interval: 0, rotate: 26, fontSize: 11 },
         axisLine: { lineStyle: { color: '#e5e7eb' } }
       },
-      yAxis: { type: 'value', splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#94a3b8' } },
+      yAxis: { type: 'value', splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#687c80' } },
       series: [
         {
           name: '当前库存', type: 'bar', barMaxWidth: 20,
           data: list.map(function (i) { return i.current_stock; }),
-          itemStyle: { color: '#2f6bff', borderRadius: [4, 4, 0, 0] }
+          itemStyle: { color: '#08796d', borderRadius: [4, 4, 0, 0] }
         },
         {
           name: '安全库存', type: 'bar', barMaxWidth: 20,
           data: list.map(function (i) { return i.safe_stock; }),
-          itemStyle: { color: '#f59e0b', borderRadius: [4, 4, 0, 0] }
+          itemStyle: { color: '#d49c51', borderRadius: [4, 4, 0, 0] }
         }
       ]
     }, true);
@@ -204,6 +208,12 @@
 
   /* ---------------- 初始化 ---------------- */
   function init() {
+    document.getElementById('businessDate').textContent = new Date().toLocaleDateString('zh-CN', {
+      year:'numeric', month:'long', day:'numeric', weekday:'long'
+    });
+    document.querySelectorAll('[data-days]').forEach(function (btn) {
+      btn.onclick = function () { loadTrend(Number(btn.dataset.days)); };
+    });
     loadStats();
     loadCharts();
     initAiAnalysis();
@@ -212,8 +222,8 @@
     });
     if (typeof echarts === 'undefined') {
       document.querySelectorAll('.chart-box').forEach(function (el) {
-        el.innerHTML = '<div class="empty"><div class="empty-icon">📉</div>' +
-          '<div class="empty-text">ECharts 未加载（请检查网络 / CDN）</div></div>';
+        el.innerHTML = '<div class="empty"><div class="empty-icon"></div>' +
+          '<div class="empty-text">图表资源加载失败，请检查网络连接</div></div>';
       });
     }
   }

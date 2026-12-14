@@ -21,9 +21,45 @@
     return parts.length ? '?' + parts.join('&') : '';
   }
 
+  // GitHub Pages 预览只读，业务服务器始终使用真实接口。
+  var preview = location.hostname === 'lh-boo.github.io';
+  if (preview) {
+    var notice = document.createElement('div');
+    notice.textContent = '界面预览 · 演示数据 · 未连接数据库和模型';
+    notice.style.cssText = 'background:#e0efeb;color:#165e55;padding:9px 14px;margin-bottom:16px;border-radius:6px;font-size:13px';
+    document.querySelector('main').prepend(notice);
+  }
+
+  function demo(path, method) {
+    if (method && method !== 'GET') throw new Error('预览模式不支持写入或模型调用');
+    var url = new URL(path, location.origin);
+    var days = Number(url.searchParams.get('days') || 7);
+    var products = ['折叠露营椅','手冲咖啡壶','无线降噪耳机','轻量双肩包','陶瓷马克杯'].map(function (name, i) {
+      return {id:i+1, product_id:i+1, name:name, product_name:name, sku:'HX-100'+i,
+        category_name:['户外','家居','数码','户外','家居'][i], price:[239,159,699,329,89][i],
+        sales:[381,325,286,237,181][i], status:'on_sale', current_stock:[86,12,73,52,16][i], safe_stock:25};
+    });
+    var routes = {
+      '/api/analytics/overview':{sales_amount:368420,order_count:1260,product_count:5,category_count:3,
+        today_order_count:46,pending_order_count:18,stock_total:239,low_stock_count:2,customer_count:862},
+      '/api/analytics/sales/trend':Array.from({length:days}, function (_,i) {
+        var d = new Date();
+        d.setDate(d.getDate()-days+i+1);
+        return {date:(d.getMonth()+1)+'/'+d.getDate(), amount:Math.round(8600+2300*Math.cos((days-i)*1.4)+1400*Math.sin(days-i))};
+      }),
+      '/api/analytics/sales/category':['户外','家居','数码'].map(function(name,i){return {name:name,amount:[158420,92000,118000][i]};}),
+      '/api/analytics/top-products':products, '/api/analytics/inventory':products,
+      '/api/inventory/warning':products.filter(function(p){return p.current_stock<p.safe_stock;}),
+      '/api/products':{list:products,total:5}, '/api/inventory':{list:products,total:5},
+      '/api/categories':['户外','家居','数码'].map(function(name,i){return {id:i+1,name:name,children:[]};})
+    };
+    return routes[url.pathname] || (['/api/orders','/api/customers','/api/logs'].includes(url.pathname) ? {list:[],total:0} : []);
+  }
+
   /** 核心请求方法：自动 JSON 序列化、统一错误处理 */
   async function request(path, options) {
     options = options || {};
+    if (preview) return demo(path, options.method);
     var opts = {
       method: options.method || 'GET',
       headers: Object.assign({}, options.headers)

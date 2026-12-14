@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from agent.agent_prompt import SYSTEM_PROMPT
 from agent.agent_tools import TOOLS_SCHEMA, call_tool
 from config import settings
+from services import intent
 from database import SessionLocal
 from models.agent_log import AgentLog
 from utils.llm import get_llm_client
@@ -56,10 +57,10 @@ _ORDER_NO_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9\-]{5,}")
 def _has_llm_key() -> bool:
     """是否配置了可用的大模型 API Key（空或含 xxxx 的占位符视为不可用）"""
     key = (settings.LLM_API_KEY or "").strip()
-    return bool(key) and "xxxx" not in key.lower()
+    return intent.enabled() or (bool(key) and "xxxx" not in key.lower())
 
 
-def run_agent(question: str, session_id: str = "default", db: Optional[Session] = None) -> dict:
+def run_agent(question: str, session_id: str = "default", db: Optional[Session] = None, *, label: str = "agent") -> dict:
     """执行商品 Agent，返回最终回答与工具调用链"""
     started = time.time()
     text = (question or "").strip()
@@ -68,7 +69,7 @@ def run_agent(question: str, session_id: str = "default", db: Optional[Session] 
     status = "success"
     try:
         if _has_llm_key():
-            answer = _run_with_llm(text, tool_calls)
+            answer = _run_with_llm(text, tool_calls, label)
         else:
             answer = _run_with_rules(text, tool_calls)
     except Exception as exc:
@@ -89,11 +90,17 @@ def run_agent(question: str, session_id: str = "default", db: Optional[Session] 
 
 # ==================== LLM function calling ====================
 
-def _run_with_llm(question: str, tool_calls: List[dict]) -> str:
+def _run_with_llm(question: str, tool_calls: List[dict], label: str) -> str:
     """走 OpenAI function calling：LLM 决定调用哪个工具，结果回填后生成最终答案"""
     client = get_llm_client()
+    allowed = intent.GROUPS.get(label)
+    tools = [t for t in TOOLS_SCHEMA if not allowed or t["function"]["name"] in allowed]
+    names = {t["function"]["name"] for t in tools}
+    prompt = SYSTEM_PROMPT.format(tools="\n".join(
+        f"- {t['function']['name']}：{t['function']['description']}" for t in tools
+    ))
     messages: List[dict] = [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": prompt},
         {"role": "user", "content": question},
     ]
 
@@ -101,12 +108,14 @@ def _run_with_llm(question: str, tool_calls: List[dict]) -> str:
         response = client.chat.completions.create(
             model=settings.LLM_MODEL,
             messages=messages,
-            tools=TOOLS_SCHEMA,
+            tools=tools,
             temperature=settings.LLM_TEMPERATURE,
         )
         message = response.choices[0].message
         calls = getattr(message, "tool_calls", None)
         if not calls:
+            if allowed and not tool_calls:
+                return "未取得实时数据，请补充查询条件后重试。"
             return (message.content or "").strip() or "（模型未返回内容）"
 
         messages.append(
@@ -129,10 +138,12 @@ def _run_with_llm(question: str, tool_calls: List[dict]) -> str:
 
         for call in calls:
             name = call.function.name
+            if name not in names:
+                raise ValueError("本次意图不允许调用该工具")
             try:
                 arguments = json.loads(call.function.arguments or "{}")
             except (TypeError, ValueError):
-                arguments = {}
+                raise ValueError("模型工具参数不是有效 JSON")
             result = call_tool(name, arguments)
             tool_calls.append({"tool": name, "arguments": arguments, "result": result})
             messages.append(

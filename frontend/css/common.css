@@ -2,33 +2,33 @@
    common.css —— 主题变量 / 重置 / 通用组件
    ============================================================ */
 :root {
-  --primary: #2f6bff;
-  --primary-dark: #1f52d6;
-  --primary-light: #eef3ff;
-  --success: #22c55e;
+  --primary: #096e63;
+  --primary-dark: #075649;
+  --primary-light: #e5f3ef;
+  --success: #167453;
   --success-light: #eafaf1;
-  --warning: #f59e0b;
+  --warning: #a8580f;
   --warning-light: #fff7e6;
-  --danger: #ef4444;
+  --danger: #b53b36;
   --danger-light: #fdecec;
   --info: #0ea5e9;
   --info-light: #e8f6fe;
 
-  --text: #1f2937;
-  --text-secondary: #64748b;
-  --text-light: #94a3b8;
+  --text: #172e30;
+  --text-secondary: #516567;
+  --text-light: #647778;
 
-  --border: #e5e7eb;
-  --border-light: #f1f5f9;
-  --bg: #f5f7fb;
+  --border: #dee6e5;
+  --border-light: #edf1f0;
+  --bg: #f4f6f5;
   --card: #ffffff;
 
-  --radius: 8px;
+  --radius: 12px;
   --radius-sm: 6px;
-  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+  --shadow: 0 0 0 1px #dfe7e5, 0 3px 8px #13282404;
   --shadow-lg: 0 12px 32px rgba(15, 23, 42, .16);
 
-  --header-h: 58px;
+  --header-h: 64px;
   --sidebar-w: 220px;
 }
 
@@ -36,7 +36,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
 body {
-  font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  font-family: "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 14px;
   color: var(--text);
   background: var(--bg);
@@ -51,7 +51,7 @@ table { border-collapse: collapse; width: 100%; }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+::-webkit-scrollbar-thumb:hover { background: #647778; }
 ::-webkit-scrollbar-track { background: transparent; }
 
 /* ---------------- 按钮 ---------------- */
@@ -118,7 +118,7 @@ table { border-collapse: collapse; width: 100%; }
 .tag-warning { background: var(--warning-light); color: #b45309; }
 .tag-danger { background: var(--danger-light); color: #b91c1c; }
 .tag-info { background: var(--info-light); color: #0369a1; }
-.tag-gray { background: #eef2f7; color: #64748b; }
+.tag-gray { background: #eef2f7; color: #516567; }
 
 /* ---------------- 表单 ---------------- */
 .form-item { margin-bottom: 14px; }
@@ -251,3 +251,10 @@ select.form-control { cursor: pointer; }
   font-size: 12.5px; line-height: 1.6; overflow-x: auto; white-space: pre-wrap;
   word-break: break-word;
 }
+
+.glyph { width:19px; height:19px; vertical-align:middle; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round }
+:focus-visible { outline:2px solid #229d8b; outline-offset:3px }
+.table thead th { background:#f5f8f7; color:#526664; font-weight:500; font-size:13px }
+.table tbody td { padding-block:15px; font-variant-numeric:tabular-nums }
+.table tbody tr:hover { background:#f4faf8 }
+.card-head { min-height:58px }

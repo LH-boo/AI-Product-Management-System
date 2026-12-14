@@ -97,9 +97,15 @@
       if (loading) loading.remove();
 
       var html = renderMarkdown(data.answer || '（无回答）');
+      if (data.intent) {
+        var score = data.intent.confidence;
+        html += '<div class="ai-meta">意图 ' + escapeHtml(data.intent.label) +
+          (score == null ? '' : ' · ' + Math.round(score * 100) + '%') +
+          ' · 路由 ' + escapeHtml(data.intent.route) + '</div>';
+      }
       html += renderToolCalls(data.tool_calls);
       var toolNames = (data.tool_calls || []).map(function (c) { return c.tool; }).join(', ');
-      html += '<div class="ai-meta">Agent：' + escapeHtml(data.agent || 'ProductAgent') +
+      html += '<div class="ai-meta">Agent：' + escapeHtml(data.agent || '未调用') +
         ' · 调用工具：' + escapeHtml(toolNames || '无') +
         ' · 耗时 ' + (data.elapsed_ms || 0) + ' ms</div>';
       appendChatMsg(messages, 'bot', html);

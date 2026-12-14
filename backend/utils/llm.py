@@ -1,14 +1,8 @@
-"""
-LLM / Embedding 统一客户端（OpenAI 兼容协议）
-
-只要服务商兼容 OpenAI 的 /chat/completions 与 /embeddings，
-改 .env 里的 base_url / api_key / model 即可无缝切换：
-    OpenAI    https://api.openai.com/v1
-    DeepSeek  https://api.deepseek.com/v1
-    通义千问   https://dashscope.aliyuncs.com/compatible-mode/v1
-    智谱GLM   https://open.bigmodel.cn/api/paas/v4
-    Kimi      https://api.moonshot.cn/v1
-"""
+"""本机推理客户端。未启用意图模型时兼容原有 API 配置。"""
+from functools import lru_cache
+from urllib.parse import urlsplit
+import httpx
+from services.intent import enabled
 from typing import List, Optional
 
 from openai import OpenAI
@@ -19,8 +13,19 @@ _llm_client: Optional[OpenAI] = None
 _embedding_client: Optional[OpenAI] = None
 
 
+@lru_cache(maxsize=2)
+def local_client(url: str) -> OpenAI:
+    parsed = urlsplit(url)
+    if parsed.scheme != "http" or parsed.hostname not in ("127.0.0.1", "::1"):
+        raise ValueError("双模型模式仅允许 HTTP 回环地址")
+    return OpenAI(base_url=url, api_key="local", max_retries=0,
+                  http_client=httpx.Client(trust_env=False, follow_redirects=False, timeout=120))
+
+
 def get_llm_client() -> OpenAI:
     global _llm_client
+    if enabled():
+        return local_client(settings.LLM_BASE_URL)
     if _llm_client is None:
         _llm_client = OpenAI(base_url=settings.LLM_BASE_URL, api_key=settings.LLM_API_KEY)
     return _llm_client

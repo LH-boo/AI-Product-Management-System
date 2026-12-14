@@ -67,6 +67,12 @@
       var data = await API.ai.chat({ question: q, session_id: sessionId });
       if (loading) loading.remove();
       var html = renderMarkdown(data.answer || '（无回答）');
+      if (data.intent) {
+        var score = data.intent.confidence;
+        html += '<div class="ai-meta">意图 ' + escapeHtml(data.intent.label) +
+          (score == null ? '' : ' · ' + Math.round(score * 100) + '%') +
+          ' · 路由 ' + escapeHtml(data.intent.route) + '</div>';
+      }
       if (data.refs && data.refs.length) {
         html += '<div class="ai-refs">引用来源：' + data.refs.map(function (r) {
           return '<span class="ref-chip">' + escapeHtml(r) + '</span>';

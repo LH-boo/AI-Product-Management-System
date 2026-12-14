@@ -12,6 +12,7 @@ import math
 from typing import List
 
 from config import settings
+from services import intent
 from utils.llm import embed as _remote_embed
 
 logger = logging.getLogger("rag.embedding")
@@ -30,7 +31,7 @@ def is_placeholder_key(key: str) -> bool:
 
 def has_embedding_key() -> bool:
     """是否配置了可用的 Embedding API Key"""
-    return not is_placeholder_key(settings.EMBEDDING_API_KEY)
+    return not intent.enabled() and not is_placeholder_key(settings.EMBEDDING_API_KEY)
 
 
 def _tokens(text: str) -> List[str]:

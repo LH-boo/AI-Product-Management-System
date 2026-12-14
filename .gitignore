@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+*.safetensors
+*.bin
+*.pt
+chroma_local/

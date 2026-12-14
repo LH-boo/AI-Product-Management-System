@@ -208,7 +208,7 @@
     if (!container) return null;
     var el = document.createElement('div');
     el.className = 'ai-msg ai-msg-' + (role === 'user' ? 'user' : 'bot');
-    var avatar = role === 'user' ? '🧑' : '🤖';
+    var avatar = role === 'user' ? '我' : '<svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 012 2v10a2 2 0 01-2 2H9l-6 4V6a2 2 0 012-2 M8 9h9 M8 13h6"/></svg>';
     el.innerHTML = '<div class="ai-avatar">' + avatar + '</div><div class="ai-bubble">' + html + '</div>';
     container.appendChild(el);
     container.scrollTop = container.scrollHeight;
@@ -219,7 +219,7 @@
     if (!container) return null;
     var el = document.createElement('div');
     el.className = 'ai-msg ai-msg-bot';
-    el.innerHTML = '<div class="ai-avatar">🤖</div>' +
+    el.innerHTML = '<div class="ai-avatar"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 012 2v10a2 2 0 01-2 2H9l-6 4V6a2 2 0 012-2 M8 9h9 M8 13h6"/></svg></div>' +
       '<div class="ai-bubble"><span class="ai-typing"><span></span><span></span><span></span>' +
       escapeHtml(text || '思考中') + '</span></div>';
     container.appendChild(el);
@@ -335,32 +335,32 @@
 
   var SIDEBAR_HTML =
     '<aside class="sidebar">' +
-    '  <div class="sidebar-logo"><span class="logo-icon">🛍️</span><span class="logo-text">AI商品管理系统</span></div>' +
+    '  <div class="sidebar-logo"><span class="logo-icon"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M2 7 12 2 22 7 12 12Z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg></span><span class="logo-text">衡序 <small>HENGXU</small></span></div>' +
     '  <nav class="sidebar-nav">' +
-    '    <a class="nav-item" data-page="dashboard.html" href="dashboard.html"><span class="nav-icon">📊</span><span>工作台</span></a>' +
-    '    <div class="nav-group" data-group="product">' +
-    '      <div class="nav-group-title"><span class="nav-icon">📦</span><span>商品</span><span class="nav-arrow">▸</span></div>' +
+    '    <a class="nav-item" data-page="dashboard.html" href="dashboard.html"><span class="nav-icon"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M3 3h7v10H3z M14 3h7v6h-7z M3 17h7v4H3z M14 13h7v8h-7z"/></svg></span><span>工作台</span></a>' +
+    '    <div class="nav-group open" data-group="product">' +
+    '      <div class="nav-group-title"><span class="nav-icon"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M8 5l9 5"/></svg></span><span>商品</span><span class="nav-arrow">▸</span></div>' +
     '      <div class="nav-group-items">' +
     '        <a class="nav-item" data-page="product.html" href="product.html">商品管理</a>' +
     '        <a class="nav-item" data-page="category.html" href="category.html">商品分类</a>' +
     '        <a class="nav-item" data-page="inventory.html" href="inventory.html">库存管理</a>' +
     '      </div>' +
     '    </div>' +
-    '    <div class="nav-group" data-group="trade">' +
-    '      <div class="nav-group-title"><span class="nav-icon">🧾</span><span>交易</span><span class="nav-arrow">▸</span></div>' +
+    '    <div class="nav-group open" data-group="trade">' +
+    '      <div class="nav-group-title"><span class="nav-icon"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M5 3h14v18l-4-2-3 2-3-2-4 2z M9 8h6 M9 12h5"/></svg></span><span>交易</span><span class="nav-arrow">▸</span></div>' +
     '      <div class="nav-group-items">' +
     '        <a class="nav-item" data-page="order.html" href="order.html">订单管理</a>' +
     '        <a class="nav-item" data-page="customer.html" href="customer.html">客户管理</a>' +
     '      </div>' +
     '    </div>' +
     '    <div class="nav-group" data-group="data">' +
-    '      <div class="nav-group-title"><span class="nav-icon">📈</span><span>数据</span><span class="nav-arrow">▸</span></div>' +
+    '      <div class="nav-group-title"><span class="nav-icon"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M3 3v18h18 M6 15l5-6 4 3 6-8"/></svg></span><span>数据</span><span class="nav-arrow">▸</span></div>' +
     '      <div class="nav-group-items">' +
     '        <a class="nav-item" data-page="analytics.html" href="analytics.html">数据分析</a>' +
     '      </div>' +
     '    </div>' +
     '    <div class="nav-group" data-group="ai">' +
-    '      <div class="nav-group-title"><span class="nav-icon">🤖</span><span>AI</span><span class="nav-arrow">▸</span></div>' +
+    '      <div class="nav-group-title"><span class="nav-icon"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 012 2v10a2 2 0 01-2 2H9l-6 4V6a2 2 0 012-2 M8 9h9 M8 13h6"/></svg></span><span>业务助手</span><span class="nav-arrow">▸</span></div>' +
     '      <div class="nav-group-items">' +
     '        <a class="nav-item" data-page="ai.html" href="ai.html">AI助手</a>' +
     '        <a class="nav-item" data-page="rag.html" href="rag.html">知识库</a>' +
@@ -370,7 +370,7 @@
     '      </div>' +
     '    </div>' +
     '    <div class="nav-group" data-group="system">' +
-    '      <div class="nav-group-title"><span class="nav-icon">⚙️</span><span>系统</span><span class="nav-arrow">▸</span></div>' +
+    '      <div class="nav-group-title"><span class="nav-icon"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 17h10m4 0h4 M8 3v6h4V3z M13 14v6h4v-6z"/></svg></span><span>系统</span><span class="nav-arrow">▸</span></div>' +
     '      <div class="nav-group-items">' +
     '        <a class="nav-item" data-page="logs.html" href="logs.html">系统日志</a>' +
     '        <a class="nav-item" data-page="settings.html" href="settings.html">系统设置</a>' +
@@ -381,15 +381,15 @@
 
   var HEADER_HTML =
     '<header class="header">' +
-    '  <button class="hamburger" id="sidebarToggle" type="button" title="收起/展开菜单">☰</button>' +
-    '  <div class="header-brand">🤖 AI智能商品管理系统</div>' +
+    '  <button class="hamburger" id="sidebarToggle" type="button" title="收起/展开菜单"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M3 4h18v16H3z M9 4v16"/></svg></button>' +
+    '  <div class="header-brand">运营中心</div>' +
     '  <div class="header-search">' +
-    '    <span class="search-icon">🔍</span>' +
+    '    <span class="search-icon"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M18 10a7 7 0 11-14 0 7 7 0 0114 0 M16 15l6 7"/></svg></span>' +
     '    <input type="text" id="globalSearch" placeholder="搜索商品名称 / SKU，回车查询">' +
     '  </div>' +
     '  <div class="header-right">' +
-    '    <button class="header-icon-btn" id="headerAiBtn" type="button" title="打开 AI 助手">🤖</button>' +
-    '    <a class="header-icon-btn" href="settings.html" title="系统设置">⚙️</a>' +
+    '    <button class="header-icon-btn" id="headerAiBtn" type="button" title="打开 AI 助手"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 012 2v10a2 2 0 01-2 2H9l-6 4V6a2 2 0 012-2 M8 9h9 M8 13h6"/></svg></button>' +
+    '    <a class="header-icon-btn" href="settings.html" title="系统设置"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 17h10m4 0h4 M8 3v6h4V3z M13 14v6h4v-6z"/></svg></a>' +
     '    <div class="header-user"><div class="user-avatar">管</div><span class="user-name">管理员</span></div>' +
     '  </div>' +
     '</header>';
@@ -398,7 +398,7 @@
     '<div class="ai-float" id="aiFloat">' +
     '  <div class="ai-float-panel" id="aiFloatPanel">' +
     '    <div class="ai-float-header">' +
-    '      <span class="ai-float-title">🤖 AI 助手</span>' +
+    '      <span class="ai-float-title">业务助手</span>' +
     '      <div class="ai-mode-switch">' +
     '        <button class="ai-mode active" data-mode="chat" type="button">普通问答</button>' +
     '        <button class="ai-mode" data-mode="agent" type="button">Agent</button>' +
@@ -406,15 +406,15 @@
     '      <button class="ai-float-close" id="aiFloatClose" type="button">&times;</button>' +
     '    </div>' +
     '    <div class="ai-float-body" id="aiFloatBody">' +
-    '      <div class="ai-msg ai-msg-bot"><div class="ai-avatar">🤖</div>' +
-    '        <div class="ai-bubble">你好！我是 AI 商品管理助手，可以问我商品、库存、订单、售后等问题。</div></div>' +
+    '      <div class="ai-msg ai-msg-bot"><div class="ai-avatar"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 012 2v10a2 2 0 01-2 2H9l-6 4V6a2 2 0 012-2 M8 9h9 M8 13h6"/></svg></div>' +
+    '        <div class="ai-bubble">想查哪件商品、哪笔订单，或了解售后政策？</div></div>' +
     '    </div>' +
     '    <div class="ai-float-footer">' +
     '      <textarea id="aiFloatInput" rows="1" placeholder="输入问题，回车发送..."></textarea>' +
     '      <button class="btn btn-primary btn-sm" id="aiFloatSend" type="button">发送</button>' +
     '    </div>' +
     '  </div>' +
-    '  <button class="ai-float-btn" id="aiFloatBtn" type="button" title="AI 助手">🤖</button>' +
+    '  <button class="ai-float-btn" id="aiFloatBtn" type="button" title="AI 助手"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 012 2v10a2 2 0 01-2 2H9l-6 4V6a2 2 0 012-2 M8 9h9 M8 13h6"/></svg></button>' +
     '</div>';
 
   async function fetchComponent(path, fallback) {
@@ -455,6 +455,12 @@
     var current = (location.pathname.split('/').pop() || '').toLowerCase();
     if (!current) current = 'dashboard.html';
 
+    document.addEventListener('click', function (event) {
+      if (!event.target.closest('.sidebar, #sidebarToggle')) document.body.classList.remove('sidebar-open');
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') document.body.classList.remove('sidebar-open');
+    });
     var activeGroup = null;
     document.querySelectorAll('.sidebar-nav .nav-item').forEach(function (item) {
       var page = (item.getAttribute('data-page') || '').toLowerCase();

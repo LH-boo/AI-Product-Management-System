@@ -122,22 +122,6 @@ def load_server_class() -> Optional[type]:
     return None
 
 
-class _NullServer:
-    """官方 mcp 包不可用时的占位服务端，保证本模块能被正常导入（本地工具链路仍可用）"""
-
-    def tool(self, *args, **kwargs):
-        def decorator(func):
-            return func
-
-        return decorator
-
-    def run(self, *args, **kwargs):
-        raise RuntimeError(
-            "未安装官方 mcp 包，无法以 MCP 服务端方式启动；"
-            "请先执行 pip install -r requirements.txt"
-        )
-
-
 def _create_server(server_class):
     """在屏蔽本地包的环境中创建服务端并注册全部工具"""
     with third_party_mcp_env():
@@ -147,20 +131,12 @@ def _create_server(server_class):
         return server
 
 
-_server_class = load_server_class()
-if _server_class is not None:
-    try:
-        mcp = _create_server(_server_class)
-    except Exception as exc:  # 极端情况下不让整个应用启动失败
-        logger.warning("创建 MCP 服务端失败，降级为占位实现：%s", exc)
-        mcp = _NullServer()
-else:
-    logger.warning("未找到官方 mcp 服务端类（FastMCP/MCPServer），MCP 服务端能力降级")
-    mcp = _NullServer()
-
-
 def run_server() -> None:
     """以 stdio 方式启动 MCP 服务端（阻塞）"""
+    server_class = load_server_class()
+    if server_class is None:
+        raise RuntimeError("请安装官方 mcp 服务端依赖")
+    mcp = _create_server(server_class)
     logger.info("启动 MCP 服务端 product-mcp-server（stdio），已注册 %d 个工具", len(TOOL_REGISTRY))
     with third_party_mcp_env():
         mcp.run()

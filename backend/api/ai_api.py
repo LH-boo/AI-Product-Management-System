@@ -4,7 +4,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from database import get_db
-from services import ai_service
+from services import ai_service, intent
 from utils.response import fail, ok
 
 router = APIRouter(prefix="/api/ai", tags=["AI助手"])
@@ -16,9 +16,20 @@ class ChatIn(BaseModel):
     session_id: str = "default"
 
 
+@router.post("/intent")
+def classify(payload: ChatIn):
+    """仅测试意图模型，不查库或调用回答模型。"""
+    if not payload.question.strip():
+        return fail("问题不能为空")
+    try:
+        return ok(intent.predict(payload.question.strip()))
+    except Exception as exc:
+        return fail(f"意图识别失败：{exc}")
+
+
 @router.post("/chat")
 def chat(payload: ChatIn, db: Session = Depends(get_db)):
-    """普通 AI 问答：先 RAG 检索，命中知识库基于资料回答，未命中则直接问大模型"""
+    """自动问答，配置意图模型后按意图分流"""
     if not payload.question or not payload.question.strip():
         return fail("问题不能为空")
     try:

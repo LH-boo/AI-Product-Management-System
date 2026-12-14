@@ -19,7 +19,7 @@
     return {
       title: {
         text: text || '暂无数据', left: 'center', top: 'middle',
-        textStyle: { color: '#94a3b8', fontSize: 13, fontWeight: 'normal' }
+        textStyle: { color: '#687c80', fontSize: 13, fontWeight: 'normal' }
       }
     };
   }
@@ -65,17 +65,17 @@
         grid: { left: 8, right: 18, top: 24, bottom: 6, containLabel: true },
         xAxis: {
           type: 'category', boundaryGap: false, data: list.map(function (i) { return i.date; }),
-          axisLine: { lineStyle: { color: '#e5e7eb' } }, axisLabel: { color: '#94a3b8' }
+          axisLine: { lineStyle: { color: '#e5e7eb' } }, axisLabel: { color: '#687c80' }
         },
-        yAxis: { type: 'value', splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#94a3b8' } },
+        yAxis: { type: 'value', splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#687c80' } },
         series: [{
           name: '销售额', type: 'line', smooth: true, symbolSize: 6,
           data: list.map(function (i) { return i.amount; }),
-          itemStyle: { color: '#2f6bff' }, lineStyle: { width: 2.5 },
+          itemStyle: { color: '#08796d' }, lineStyle: { width: 2.5 },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(47,107,255,.28)' },
-              { offset: 1, color: 'rgba(47,107,255,.02)' }
+              { offset: 0, color: 'rgba(8,121,109,.28)' },
+              { offset: 1, color: 'rgba(8,121,109,.02)' }
             ])
           }
         }]
@@ -116,14 +116,14 @@
           }
         },
         grid: { left: 8, right: 34, top: 16, bottom: 6, containLabel: true },
-        xAxis: { type: 'value', splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#94a3b8' } },
+        xAxis: { type: 'value', splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#687c80' } },
         yAxis: {
           type: 'category', inverse: true, data: list.map(function (i) { return i.name; }),
           axisLine: { lineStyle: { color: '#e5e7eb' } }, axisLabel: { color: '#64748b' }
         },
         series: [{
           type: 'bar', barWidth: 14, data: list.map(function (i) { return i.sales; }),
-          itemStyle: { color: '#2f6bff', borderRadius: [0, 6, 6, 0] },
+          itemStyle: { color: '#08796d', borderRadius: [0, 6, 6, 0] },
           label: { show: true, position: 'right', color: '#64748b', fontSize: 11 }
         }]
       }, true);
@@ -141,20 +141,20 @@
         grid: { left: 8, right: 16, top: 34, bottom: 6, containLabel: true },
         xAxis: {
           type: 'category', data: list.map(function (i) { return i.name; }),
-          axisLabel: { color: '#94a3b8', interval: 0, rotate: 26, fontSize: 11 },
+          axisLabel: { color: '#687c80', interval: 0, rotate: 26, fontSize: 11 },
           axisLine: { lineStyle: { color: '#e5e7eb' } }
         },
-        yAxis: { type: 'value', splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#94a3b8' } },
+        yAxis: { type: 'value', splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#687c80' } },
         series: [
           {
             name: '当前库存', type: 'bar', barMaxWidth: 20,
             data: list.map(function (i) { return i.current_stock; }),
-            itemStyle: { color: '#2f6bff', borderRadius: [4, 4, 0, 0] }
+            itemStyle: { color: '#08796d', borderRadius: [4, 4, 0, 0] }
           },
           {
             name: '安全库存', type: 'bar', barMaxWidth: 20,
             data: list.map(function (i) { return i.safe_stock; }),
-            itemStyle: { color: '#f59e0b', borderRadius: [4, 4, 0, 0] }
+            itemStyle: { color: '#d49c51', borderRadius: [4, 4, 0, 0] }
           }
         ]
       }, true);

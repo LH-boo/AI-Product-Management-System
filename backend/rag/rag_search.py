@@ -13,6 +13,7 @@ from typing import Dict, List, Optional
 from sqlalchemy.orm import Session
 
 from config import settings
+from services import intent
 from database import SessionLocal
 from models.knowledge_document import KnowledgeDocument
 from rag import vector_store
@@ -32,7 +33,7 @@ logger = logging.getLogger("rag.search")
 
 def has_llm_key() -> bool:
     """是否配置了可用的大模型 API Key（空或占位符视为不可用）"""
-    return not is_placeholder_key(settings.LLM_API_KEY)
+    return intent.enabled() or not is_placeholder_key(settings.LLM_API_KEY)
 
 
 RAG_SYSTEM_PROMPT = (

@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from agent import agentclient
+from services import ai_service, intent
 from database import get_db
 from utils.response import fail, ok
 
@@ -24,7 +25,8 @@ def chat(payload: AgentChatIn, db: Session = Depends(get_db)):
     if not payload.question or not payload.question.strip():
         return fail("问题不能为空")
     try:
-        data = agentclient.run_agent(payload.question, payload.session_id, db)
+        handler = ai_service.chat_with_ai if intent.enabled() else agentclient.run_agent
+        data = handler(payload.question, payload.session_id, db)
     except Exception as exc:
         return fail(f"Agent 执行失败：{exc}")
     return ok(data)
