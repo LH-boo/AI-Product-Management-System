@@ -1,0 +1,23 @@
+<div class="ai-float" id="aiFloat">
+  <div class="ai-float-panel" id="aiFloatPanel">
+    <div class="ai-float-header">
+      <span class="ai-float-title">业务助手</span>
+      <div class="ai-mode-switch">
+        <button class="ai-mode active" data-mode="chat" type="button">普通问答</button>
+        <button class="ai-mode" data-mode="agent" type="button">Agent</button>
+      </div>
+      <button class="ai-float-close" id="aiFloatClose" type="button">&times;</button>
+    </div>
+    <div class="ai-float-body" id="aiFloatBody">
+      <div class="ai-msg ai-msg-bot">
+        <div class="ai-avatar"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 012 2v10a2 2 0 01-2 2H9l-6 4V6a2 2 0 012-2 M8 9h9 M8 13h6"/></svg></div>
+        <div class="ai-bubble">想查哪件商品、哪笔订单，或了解售后政策？</div>
+      </div>
+    </div>
+    <div class="ai-float-footer">
+      <textarea id="aiFloatInput" rows="1" placeholder="输入问题，回车发送..."></textarea>
+      <button class="btn btn-primary btn-sm" id="aiFloatSend" type="button">发送</button>
+    </div>
+  </div>
+  <button class="ai-float-btn" id="aiFloatBtn" type="button" title="AI 助手"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 012 2v10a2 2 0 01-2 2H9l-6 4V6a2 2 0 012-2 M8 9h9 M8 13h6"/></svg></button>
+</div>
