@@ -41,7 +41,7 @@
       var docs = data.documents || [];
       document.getElementById('docCount').textContent = '共 ' + docs.length + ' 个文档';
       if (!docs.length) {
-        docTbody.innerHTML = tableEmptyHTML(6, '暂无知识文档，请先上传 .txt / .md 文件');
+        docTbody.innerHTML = tableEmptyHTML(6, '暂无知识文档，请先上传 知识文档');
         return;
       }
       docTbody.innerHTML = docs.map(function (d) {
@@ -65,10 +65,10 @@
   async function upload() {
     var fileInput = document.getElementById('uploadFile');
     var file = fileInput.files && fileInput.files[0];
-    if (!file) { toast('请先选择 .txt / .md 文件', 'warning'); return; }
+    if (!file) { toast('请先选择 知识文档', 'warning'); return; }
     var name = (file.name || '').toLowerCase();
-    if (!(name.endsWith('.txt') || name.endsWith('.md'))) {
-      toast('仅支持 .txt / .md 文件', 'warning');
+    if (!/[.](txt|md|csv|docx|xlsx|pdf|png|jpe?g)$/i.test(name)) {
+      toast('不支持该格式', 'warning');
       return;
     }
 
@@ -93,7 +93,7 @@
 
   /* ---------------- 重建索引 ---------------- */
   async function reindex() {
-    var ok = await confirmDialog('确定重建索引吗？会清空向量库并重新加载 knowledge 目录下的全部文档。');
+    var ok = await confirmDialog('确定重建索引吗？会更新两路索引并加载 knowledge 目录下的全部文档。');
     if (!ok) return;
     var btn = document.getElementById('reindexBtn');
     btn.disabled = true;
@@ -131,8 +131,11 @@
           '<div class="rc-head">' +
           '<span class="rc-source">📄 ' + escapeHtml(r.source || '-') + '</span>' +
           tag(CATEGORY_TEXT[r.category] || r.category || '-', 'info') +
-          '<span class="score-badge">相似度 ' + (Number(r.score || 0)).toFixed(3) + '</span>' +
+          '<span class="score-badge">重排分 ' + (Number(r.score || 0)).toFixed(3) + '</span>' +
           '</div>' +
+          '<div class="ai-meta">页/表 '+Number(r.page)+(r.ocr?' · OCR':'')+
+          ' · 向量排名 '+(Number(r.dense_rank)||'—')+' · BM25 排名 '+(Number(r.bm25_rank)||'—')+
+          ' · RRF '+Number(r.rrf).toFixed(5)+' · 向量权重 '+Math.round(100*r.weights.dense)+'%</div>'+
           '<div class="rc-content">' + escapeHtml(r.content || '') + '</div>' +
           '</div>';
       }).join('');

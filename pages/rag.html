@@ -14,7 +14,7 @@
   <main class="page-content">
     <div class="page-header">
       <h2>RAG 知识库</h2>
-      <p>知识文档上传、向量索引与检索测试</p>
+      <p>Chroma 语义召回 · ES 关键词召回 · 动态加权融合 · 本地重排</p>
     </div>
 
     <div class="stat-grid" id="statGrid"></div>
@@ -22,7 +22,7 @@
     <div class="card">
       <div class="card-head">
         <div class="card-title">上传知识文档</div>
-        <span class="card-sub">仅支持 .txt / .md</span>
+        <span class="card-sub">TXT、MD、CSV、DOCX、XLSX、PDF、PNG、JPEG · 32 MB</span>
       </div>
       <div class="card-body">
         <div class="rag-toolbar">
@@ -32,12 +32,12 @@
             <option value="inventory">库存规则 (inventory)</option>
             <option value="system">系统说明 (system)</option>
           </select>
-          <input type="file" id="uploadFile" accept=".txt,.md" class="form-control" style="min-width:240px;">
+          <input type="file" id="uploadFile" accept=".txt,.md,.csv,.docx,.xlsx,.pdf,.png,.jpg,.jpeg" class="form-control" style="min-width:240px;">
           <button class="btn btn-primary" id="uploadBtn" type="button">上传并索引</button>
           <div class="spacer"></div>
           <button class="btn btn-default" id="reindexBtn" type="button">重建索引</button>
         </div>
-        <div class="form-hint mt-8">上传后会写入 knowledge 目录并做增量索引；「重建索引」会清空向量库后全量重新加载知识库目录。</div>
+        <div class="form-hint mt-8">上传后会写入 knowledge 目录并做增量索引；扫描件自动识别文字，重建时同步更新两路索引。</div>
       </div>
     </div>
 
