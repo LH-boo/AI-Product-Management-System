@@ -1,5 +1,7 @@
 # AI 智能商品管理系统
 
+当前版本采用 LangChain 工具和 LangGraph 编排，知识库使用 Chroma、Elasticsearch、动态加权 RRF 和本地重排。请优先阅读 [混合检索部署与测试](HYBRID.md)，下方旧版向量检索配置已被替代。
+
 **本地双模型部署请查看 [AutoDL 指南](AUTODL.md)**。复制 .env.example，配置意图权重和本地 Qwen 8B。下方云端示例仅适用于关闭意图模型的旧模式。
 
 前后端分离 + 商品业务管理 + RAG 知识库 + 商品 Agent + MCP 工具 + AI 数据分析

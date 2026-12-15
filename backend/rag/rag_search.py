@@ -1,9 +1,9 @@
 """
 RAG 检索与问答核心
 
-- index_all_knowledge：全量重建索引（清空向量库 → 加载切分 → 向量化写入 → 同步 knowledge_documents）
+- index_all_knowledge：全量重建索引（加载切分 → 向量化写入 → 同步 knowledge_documents）
 - index_file：单文件增量索引
-- search：向量检索，返回结果、拼接好的上下文、来源列表
+- search：混合检索，返回结果、拼接好的上下文、来源列表
 - rag_answer：检索 + LLM 生成答案（无 Key 时把检索原文整理成回答）
 """
 import logging
@@ -22,11 +22,15 @@ from rag.document_loader import (
     guess_category,
     list_files,
     load_all,
-    load_file,
+    chunks_for,
     to_source,
 )
-from rag.embedding import embed_query, is_placeholder_key
+from rag.embedding import is_placeholder_key
+from rag import hybrid
+from threading import RLock
 from utils.llm import chat
+
+index_lock = RLock()
 
 logger = logging.getLogger("rag.search")
 
@@ -63,13 +67,16 @@ def _chunk_counts(chunks: List[dict]) -> Dict[str, int]:
 
 
 def index_all_knowledge(db: Optional[Session] = None) -> dict:
-    """全量重建索引：清空向量库 → 加载知识库 → 切分 → 向量化 → 写入 → 同步文档表"""
+    """全量重建索引：加载知识库 → 切分 → 向量化 → 写入 → 同步文档表"""
     own_session = db is None
     session = db or SessionLocal()
     try:
-        vector_store.reset()
-        chunks = load_all()
-        written = vector_store.add_chunks(chunks)
+        with index_lock:
+            chunks = load_all()
+            hybrid.ensure_index()
+            written = vector_store.add_chunks(chunks)
+            hybrid.sync(chunks)
+            vector_store.prune(chunks)
         counts = _chunk_counts(chunks)
 
         files = list_files()
@@ -104,25 +111,21 @@ def index_all_knowledge(db: Optional[Session] = None) -> dict:
             session.close()
 
 
-def index_file(file_path, category: str = "", db: Optional[Session] = None) -> dict:
-    """单文件增量索引：先删除该文档旧向量，再写入新向量，并同步文档表"""
+def index_file(file_path, category: str = "", db: Optional[Session] = None, *, staged=None) -> dict:
+    """单文件增量索引：先解析再更新双索引，并同步文档表"""
     own_session = db is None
     session = db or SessionLocal()
     try:
         source = to_source(file_path)
         final_category = category or guess_category(file_path)
-        chunks = [
-            {
-                "source": source,
-                "category": final_category,
-                "chunk_index": index,
-                "content": content,
-            }
-            for index, content in enumerate(load_file(file_path))
-        ]
-
-        vector_store.delete_by_source(source)
-        written = vector_store.add_chunks(chunks)
+        with index_lock:
+            chunks = chunks_for(staged or file_path, source, final_category)
+            hybrid.ensure_index()
+            written = vector_store.add_chunks(chunks)
+            hybrid.sync(chunks, source)
+            vector_store.prune(chunks, source)
+            if staged:
+                staged.replace(file_path)
 
         row = (
             session.query(KnowledgeDocument)
@@ -159,19 +162,19 @@ def _build_context(results: List[dict]) -> str:
     """把检索结果拼成给 LLM 的上下文文本"""
     parts = []
     for index, item in enumerate(results, 1):
-        parts.append(f"[{index}] 来源：{item['source']}（{item['category']}）\n{item['content']}")
+        parts.append(f"[{index}] 来源：{item['source']}（{item['category']}，页/表 {item['page']}）\n{item['content']}")
     return "\n\n".join(parts)
 
 
 def search(question: str, top_k: Optional[int] = None) -> dict:
-    """向量检索，返回 {results, context, sources}"""
+    """混合检索，返回 {results, context, sources}"""
     text = (question or "").strip()
     empty = {"results": [], "context": "", "sources": []}
-    if not text or vector_store.count() == 0:
+    if not text:
         return empty
 
-    query_embedding = embed_query(text)
-    results = vector_store.query(query_embedding, int(top_k or settings.TOP_K))
+    with index_lock:
+        results = hybrid.search(text, min(50, max(1, int(top_k or settings.TOP_K))))
 
     sources: List[str] = []
     for item in results:

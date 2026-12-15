@@ -74,6 +74,7 @@ def add_chunks(chunks: List[dict], batch_size: int = BATCH_SIZE) -> int:
             {
                 "source": item["source"],
                 "category": item.get("category", ""),
+                "page": item["page"], "ocr": item["ocr"],
                 "chunk_index": int(item["chunk_index"]),
             }
             for item in group
@@ -89,26 +90,17 @@ def add_chunks(chunks: List[dict], batch_size: int = BATCH_SIZE) -> int:
     return written
 
 
-def delete_by_source(source: str) -> None:
-    """按文档来源删除其全部向量"""
-    try:
-        get_collection().delete(where={"source": source})
-    except Exception as exc:
-        logger.warning("按来源删除向量失败（source=%s）：%s", source, exc)
-
-
-def reset() -> None:
-    """删除并重建 collection（全量重建索引前调用）"""
-    client = get_client()
-    try:
-        client.delete_collection(settings.CHROMA_COLLECTION)
-    except Exception as exc:
-        logger.info("删除 collection 跳过（可能不存在）：%s", exc)
-    get_collection()
+def prune(chunks, source=None):
+    collection = get_collection()
+    previous = collection.get(include=[], **({"where": {"source": source}} if source else {}))
+    keep = {f"{c['source']}-{c['chunk_index']}" for c in chunks}
+    stale = list(set(previous["ids"]) - keep)
+    for start in range(0, len(stale), 256):
+        collection.delete(ids=stale[start:start + 256])
 
 
 def query(query_embedding: List[float], top_k: int) -> List[dict]:
-    """向量检索，返回 [{content, source, category, score}]，score 为 0~1 的相似度"""
+    """返回带页码和分块序号的向量召回结果。"""
     try:
         collection = get_collection()
         total = collection.count()
@@ -139,7 +131,8 @@ def query(query_embedding: List[float], top_k: int) -> List[dict]:
                 "content": content,
                 "source": (metadata or {}).get("source", ""),
                 "category": (metadata or {}).get("category", ""),
-                "score": round(score, 4),
+                "chunk_index": metadata["chunk_index"], "page": metadata["page"],
+                "ocr": metadata["ocr"], "dense_score": round(score, 4),
             }
         )
     return hits

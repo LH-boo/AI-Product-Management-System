@@ -1,5 +1,6 @@
 """RAG 知识库接口 /api/ai/rag"""
 import logging
+import tempfile
 from pathlib import Path
 from typing import Optional
 
@@ -11,7 +12,7 @@ from config import settings
 from database import get_db
 from models.knowledge_document import KnowledgeDocument
 from rag import rag_search, vector_store
-from rag.document_loader import DEFAULT_CATEGORIES
+from rag.document_loader import DEFAULT_CATEGORIES, SUPPORTED_SUFFIX
 from utils.response import fail, ok
 
 logger = logging.getLogger("api.rag")
@@ -21,7 +22,7 @@ logger = logging.getLogger("api.rag")
 router = APIRouter(prefix="/rag", tags=["RAG知识库"])
 
 # 允许上传的知识文档类型
-ALLOWED_SUFFIX = {".txt", ".md"}
+ALLOWED_SUFFIX = SUPPORTED_SUFFIX
 
 
 class SearchIn(BaseModel):
@@ -66,16 +67,18 @@ def overview(db: Session = Depends(get_db)):
 
 
 @router.post("/upload")
-async def upload(
-    file: UploadFile = File(..., description="知识文档（.txt / .md）"),
+def upload(
+    file: UploadFile = File(..., description="文本、Office、PDF 或图片"),
     category: str = Form("products", description="分类 products/after_sale/inventory/system"),
     db: Session = Depends(get_db),
 ):
     """上传知识文档并做增量索引"""
     filename = Path(file.filename or "").name
+    if len(filename) > 150:
+        return fail("文件名不能超过 150 个字符")
     suffix = Path(filename).suffix.lower()
     if not filename or suffix not in ALLOWED_SUFFIX:
-        return fail("仅支持 .txt / .md 文件")
+        return fail("支持 " + ", ".join(sorted(ALLOWED_SUFFIX)))
 
     final_category = (category or "products").strip() or "products"
     if final_category not in DEFAULT_CATEGORIES:
@@ -86,24 +89,23 @@ async def upload(
     target = target_dir / filename
 
     try:
-        content = await file.read()
-        target.write_bytes(content)
+        with tempfile.TemporaryDirectory(dir=target_dir.parent.parent) as tmp:
+            staged = Path(tmp) / filename
+            content = file.file.read(32 * 1024**2 + 1)
+            if not content or len(content) > 32 * 1024**2:
+                return fail("上传文件不能为空或超过 32 MB")
+            staged.write_bytes(content)
+            info = rag_search.index_file(target, final_category, db, staged=staged)
     except Exception as exc:
-        logger.warning("保存上传文件失败：%s", exc)
-        return fail(f"保存文件失败：{exc}")
-
-    try:
-        info = rag_search.index_file(target, final_category, db)
-    except Exception as exc:
-        logger.warning("增量索引失败：%s", exc)
-        return fail(f"文件已保存，但索引失败：{exc}")
+        logger.exception("文档导入失败")
+        return fail(f"文件解析或索引失败：{exc}")
 
     return ok(info, "上传并索引成功")
 
 
 @router.post("/reindex")
 def reindex(db: Session = Depends(get_db)):
-    """全量重建索引（清空向量库后重新加载 knowledge 目录）"""
+    """全量重建索引（解析 knowledge 目录后更新双索引）"""
     try:
         data = rag_search.index_all_knowledge(db)
     except Exception as exc:

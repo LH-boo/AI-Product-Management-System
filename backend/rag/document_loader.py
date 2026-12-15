@@ -8,7 +8,7 @@
         inventory/    库存规则
         system/       系统使用说明
 
-只读取 .txt / .md 纯文本；中文按字符数做滑动窗口切分，
+由 LlamaIndex 解析文本、Office、PDF 和图片；中文按字符数做滑动窗口切分，
 优先在句号、问号、换行等语义边界处断开，尽量不把一句话切断。
 """
 import logging
@@ -17,10 +17,9 @@ from typing import Dict, List, Optional
 
 from config import settings
 
-logger = logging.getLogger("rag.loader")
+from rag.readers import SUFFIXES as SUPPORTED_SUFFIX, documents
 
-# 支持的文件后缀
-SUPPORTED_SUFFIX = {".txt", ".md"}
+logger = logging.getLogger("rag.loader")
 
 # 知识库内置分类（对应 knowledge 下的子目录）
 DEFAULT_CATEGORIES = ["products", "after_sale", "inventory", "system"]
@@ -31,17 +30,6 @@ _SENTENCE_MARKS = ("。", "！", "？", "；", "\n", "，", ".", "!", "?", ";", 
 
 def _knowledge_root() -> Path:
     return Path(settings.KNOWLEDGE_DIR).resolve()
-
-
-def _read_text(path: Path) -> str:
-    """读取文本文件，遇到非法编码字符自动忽略"""
-    try:
-        return path.read_text(encoding="utf-8")
-    except UnicodeDecodeError:
-        try:
-            return path.read_text(encoding="gbk")
-        except UnicodeDecodeError:
-            return path.read_text(encoding="utf-8", errors="ignore")
 
 
 def split_text(
@@ -94,12 +82,16 @@ def split_text(
     return chunks
 
 
-def load_file(path) -> List[str]:
-    """加载单个文件并切分，返回文本块列表（文件不存在或格式不支持时返回空列表）"""
-    file_path = Path(path)
-    if not file_path.is_file() or file_path.suffix.lower() not in SUPPORTED_SUFFIX:
-        return []
-    return split_text(_read_text(file_path))
+def chunks_for(path, source, category):
+    chunks = []
+    for doc in documents(path):
+        for content in split_text(doc.text):
+            chunks.append({"source": source, "category": category, "content": content,
+                           "chunk_index": len(chunks), "page": doc.metadata["page"],
+                           "ocr": doc.metadata["ocr"]})
+    if not chunks:
+        raise ValueError(f"{source} 无可用文本")
+    return chunks
 
 
 def to_source(path) -> str:
@@ -159,13 +151,5 @@ def load_all() -> List[Dict]:
     """
     all_chunks: List[Dict] = []
     for item in list_files():
-        for index, content in enumerate(load_file(item["path"])):
-            all_chunks.append(
-                {
-                    "source": item["source"],
-                    "category": item["category"],
-                    "chunk_index": index,
-                    "content": content,
-                }
-            )
+        all_chunks.extend(chunks_for(item["path"], item["source"], item["category"]))
     return all_chunks

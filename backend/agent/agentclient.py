@@ -3,7 +3,7 @@
 
 run_agent(question, session_id, db) 的执行流程：
 1. 组装 messages（system + user）；
-2. 有可用 LLM Key 时走 OpenAI function calling（最多 5 轮工具调用）；
+2. 启用本地模型或配置 Key 时通过 LangGraph 和 LangChain 工具调用（最多 5 轮工具调用）；
    没有 Key 时降级为关键词规则匹配 + 直接查库，保证全流程可跑通；
 3. 把用户问题 / agent名 / tool_name / tool_params / tool_result / answer / status / elapsed_ms
    写入 agent_logs 表；
@@ -17,13 +17,12 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
-from agent.agent_prompt import SYSTEM_PROMPT
-from agent.agent_tools import TOOLS_SCHEMA, call_tool
+from agent.agent_tools import call_tool
 from config import settings
 from services import intent
 from database import SessionLocal
 from models.agent_log import AgentLog
-from utils.llm import completion
+from agent import tool_graph
 
 logger = logging.getLogger("agent.client")
 
@@ -91,75 +90,7 @@ def run_agent(question: str, session_id: str = "default", db: Optional[Session] 
 # ==================== LLM function calling ====================
 
 def _run_with_llm(question: str, tool_calls: List[dict], label: str) -> str:
-    """走 OpenAI function calling：LLM 决定调用哪个工具，结果回填后生成最终答案"""
-    allowed = intent.GROUPS.get(label)
-    tools = [t for t in TOOLS_SCHEMA if not allowed or t["function"]["name"] in allowed]
-    names = {t["function"]["name"] for t in tools}
-    prompt = SYSTEM_PROMPT.format(tools="\n".join(
-        f"- {t['function']['name']}：{t['function']['description']}" for t in tools
-    ))
-    messages: List[dict] = [
-        {"role": "system", "content": prompt},
-        {"role": "user", "content": question},
-    ]
-
-    for _ in range(MAX_ROUNDS):
-        response = completion(
-            model=settings.LLM_MODEL,
-            messages=messages,
-            tools=tools,
-            temperature=settings.LLM_TEMPERATURE,
-        )
-        message = response.choices[0].message
-        calls = getattr(message, "tool_calls", None)
-        if not calls:
-            if allowed and not tool_calls:
-                return "未取得实时数据，请补充查询条件后重试。"
-            return (message.content or "").strip() or "（模型未返回内容）"
-
-        messages.append(
-            {
-                "role": "assistant",
-                "content": message.content or "",
-                "tool_calls": [
-                    {
-                        "id": call.id,
-                        "type": "function",
-                        "function": {
-                            "name": call.function.name,
-                            "arguments": call.function.arguments or "{}",
-                        },
-                    }
-                    for call in calls
-                ],
-            }
-        )
-
-        for call in calls:
-            name = call.function.name
-            if name not in names:
-                raise ValueError("本次意图不允许调用该工具")
-            try:
-                arguments = json.loads(call.function.arguments or "{}")
-            except (TypeError, ValueError):
-                raise ValueError("模型工具参数不是有效 JSON")
-            result = call_tool(name, arguments)
-            tool_calls.append({"tool": name, "arguments": arguments, "result": result})
-            messages.append(
-                {
-                    "role": "tool",
-                    "tool_call_id": call.id,
-                    "content": json.dumps(result, ensure_ascii=False, default=str),
-                }
-            )
-
-    # 达到最大轮次：再问一次（不给工具）逼模型基于已有数据总结
-    final = completion(
-        model=settings.LLM_MODEL,
-        messages=messages,
-        temperature=settings.LLM_TEMPERATURE,
-    )
-    return (final.choices[0].message.content or "").strip() or "（Agent 达到最大工具调用轮次，未生成最终回答）"
+    return tool_graph.run(question, label, tool_calls, call_tool, MAX_ROUNDS)
 
 
 # ==================== 无 LLM Key 时的规则降级 ====================

@@ -1,23 +1,10 @@
-"""
-Embedding 封装
-
-统一走 utils.llm.embed（OpenAI 兼容协议），不自己 new 客户端。
-未配置 Embedding API Key（或明显是占位符）以及远程调用失败时，
-自动降级为「本地 n-gram 哈希向量」，保证没有 Key 也能跑通建索引 + 检索全流程。
-注意：本地兜底向量只有词面匹配能力，没有深层语义，仅用于无 Key 演示。
-"""
+"""本地语义模型，未提供权重时保留哈希向量用于开发测试。"""
 import hashlib
-import logging
 import math
 from typing import List
-
 from config import settings
-from services import intent
-from utils.llm import embed as _remote_embed
+from rag.local_models import encode
 
-logger = logging.getLogger("rag.embedding")
-
-# 本地兜底向量维度
 FALLBACK_DIM = 256
 
 
@@ -29,9 +16,8 @@ def is_placeholder_key(key: str) -> bool:
     return "xxxx" in text.lower()
 
 
-def has_embedding_key() -> bool:
-    """是否配置了可用的 Embedding API Key"""
-    return not intent.enabled() and not is_placeholder_key(settings.EMBEDDING_API_KEY)
+def has_embedding_key():
+    return False
 
 
 def _tokens(text: str) -> List[str]:
@@ -55,18 +41,12 @@ def _local_embedding(text: str, dim: int = FALLBACK_DIM) -> List[float]:
 
 
 def embed_texts(texts: List[str]) -> List[List[float]]:
-    """批量向量化；远程失败或未配置 Key 时自动降级为本地向量"""
+    """本地批量向量化，模型错误直接抛出"""
     contents = list(texts or [])
     if not contents:
         return []
-    if has_embedding_key():
-        try:
-            vectors = _remote_embed(contents)
-            if vectors and len(vectors) == len(contents):
-                return vectors
-            logger.warning("Embedding 返回条数与文本条数不一致，降级为本地向量")
-        except Exception as exc:  # 网络/额度/鉴权等异常全部兜底
-            logger.warning("Embedding 接口调用失败，降级为本地向量：%s", exc)
+    if settings.DENSE_MODEL_PATH:
+        return encode(contents)
     return [_local_embedding(content) for content in contents]
 
 
