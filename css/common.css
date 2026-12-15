@@ -258,3 +258,20 @@ select.form-control { cursor: pointer; }
 .table tbody td { padding-block:15px; font-variant-numeric:tabular-nums }
 .table tbody tr:hover { background:#f4faf8 }
 .card-head { min-height:58px }
+
+.page-header h1 { font-size:24px }
+.workline { display:flex; align-items:center; gap:16px 32px; flex-wrap:wrap; background:white; box-shadow:var(--shadow); padding:16px 20px; margin-bottom:20px; border-radius:12px }
+.workline a { color:var(--primary); font-size:13px }
+.workline b { font-size:16px; margin-inline:5px }
+.workline > :last-child { margin-left:auto }
+.workline a:hover, .product-cell button:hover { text-decoration:underline }
+#comparison { color:var(--text-secondary); font-variant-numeric:tabular-nums; font-size:13px }
+#modelRows { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr)); gap:20px }
+#modelRows h2 { overflow-wrap:anywhere }
+:is(#drawer,#modelRows) dl { display:grid; grid-template-columns:auto 1fr; margin-top:20px }
+:is(#drawer,#modelRows) :is(dt,dd) { padding:14px 0; border-top:1px solid var(--border-light) }
+:is(#drawer,#modelRows) dt { color:var(--text-secondary) }
+:is(#drawer,#modelRows) dd { text-align:right; overflow-wrap:anywhere }
+.steps { font-size:13px; color:var(--text-secondary); padding-top:10px }
+.steps summary { color:var(--primary); cursor:pointer }
+@media(max-width:630px){ .workline { gap:12px } .workline strong { width:100% } }

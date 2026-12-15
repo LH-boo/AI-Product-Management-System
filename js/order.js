@@ -300,6 +300,9 @@
 
   /* ---------------- 初始化 ---------------- */
   function init() {
+    if (new URLSearchParams(location.search).get('status') === 'pending') {
+      state.status = document.getElementById('filterStatus').value = 'pending';
+    }
     document.getElementById('searchBtn').addEventListener('click', function () {
       state.keyword = document.getElementById('keyword').value.trim();
       state.status = document.getElementById('filterStatus').value;

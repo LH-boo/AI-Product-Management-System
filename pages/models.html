@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>模型管理 - 衡序商品管理</title>
+  <link rel="stylesheet" href="../css/common.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/ai.css">
+</head>
+<body>
+  <div id="app-layout"></div>
+
+  <main class="page-content">
+    <div class="page-header"><h1>模型管理</h1></div>
+    <section class="workline"><strong>推理服务</strong><button class="btn-text" id="reload">刷新统计</button><button id="probe" class="btn btn-primary">检测两个模型</button></section>
+    <div id="modelRows" aria-live="polite"></div>
+    <p class="ai-meta">统计从当前服务进程启动时开始，包含手动检测。一次回答可能多次调用模型。检测将发送固定短问题，首次加载权重可能需要等待。</p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/common.js"></script>
+  <script src="../js/settings.js"></script>
+</body>
+</html>
