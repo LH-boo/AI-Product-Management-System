@@ -16,6 +16,46 @@ class ChatIn(BaseModel):
     session_id: str = "default"
 
 
+@router.get("/models")
+def model_status():
+    """返回运行统计，仅读取内存，不触发模型加载。"""
+    from config import settings
+    from services.telemetry import snapshot
+
+    local = intent.enabled()
+    return ok({"models": [
+        dict(snapshot("intent"), name=settings.INTENT_MODEL,
+             mode=("分类模型 · " + settings.INTENT_DEVICE if settings.INTENT_MODEL_PATH
+                   else "本机生成服务" if local else "未配置"),
+             version=settings.INTENT_VERSION),
+        dict(snapshot("answer"), name=settings.LLM_MODEL,
+             mode="本机推理服务" if local else "兼容模式", version=settings.LLM_VERSION)
+    ], "top_k": settings.TOP_K, "chunk_size": settings.CHUNK_SIZE,
+        "threshold": settings.INTENT_THRESHOLD if settings.INTENT_MODEL_PATH else None})
+
+
+@router.post("/models/check")
+def check_models():
+    """手动发起两次固定短输入推理，分别验证两个模型。"""
+    from utils.llm import completion
+    from config import settings
+
+    if not intent.enabled():
+        return fail("请先配置本地意图模型")
+    checks = [
+        lambda: intent.predict("库存预警"),
+        lambda: completion(model=settings.LLM_MODEL, max_tokens=8,
+                           messages=[{"role": "user", "content": "回复 OK"}]),
+    ]
+    for check in checks:
+        try:
+            check()
+        except Exception:
+            # measured 分别记录失败，仍需检查下一个模型。
+            continue
+    return model_status()
+
+
 @router.post("/intent")
 def classify(payload: ChatIn):
     """仅测试意图模型，不查库或调用回答模型。"""

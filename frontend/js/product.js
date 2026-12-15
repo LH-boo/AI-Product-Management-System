@@ -45,8 +45,8 @@
         ? '<span class="text-danger fw-600">' + formatNumber(p.stock) + '</span>'
         : formatNumber(p.stock);
       return '<tr>' +
-        '<td><div class="product-cell">' + avatarBlock(p.name) +
-        '<div><div class="p-name">' + escapeHtml(p.name) + '</div>' +
+        '<td><div class="product-cell"><input class="pick" type="checkbox" aria-label="选择商品" value="'+p.id+'">' + thumbnail(p) +
+        '<div><button class="p-name" data-view="'+p.id+'">' + escapeHtml(p.name) + '</button>' +
         '<div class="p-sub">' + sub + '</div></div></div></td>' +
         '<td>' + escapeHtml(p.sku || '-') + '</td>' +
         '<td>' + (p.category ? escapeHtml(p.category) : '<span class="text-light">未分类</span>') + '</td>' +
@@ -64,7 +64,46 @@
     bindRowEvents();
   }
 
+  function thumbnail(p) {
+    if (/^(https?:[/][/]|[/](?![/])|[.][.]?[/])/.test(p.image || '')) {
+      return '<img class="thumb" referrerpolicy="no-referrer" loading="lazy" alt="" src="'+escapeHtml(p.image)+'">';
+    }
+    return avatarBlock(p.name);
+  }
+
+  const all = document.getElementById('selectPage');
+  const selected = () => Array.from(tbody.querySelectorAll('.pick:checked'), el=>Number(el.value));
+  function sync() {
+    const n=selected().length;
+    all.checked=n>0 && n===currentList.length;
+    all.indeterminate=n>0 && !all.checked;
+    document.querySelector('.bulk').hidden=!n;
+    document.getElementById('selectedCount').textContent='已选 '+n+' 件';
+  }
+  all.onchange=()=>{tbody.querySelectorAll('.pick').forEach(el=>el.checked=all.checked); sync();};
+  tbody.addEventListener('change',sync);
+  document.querySelectorAll('[data-batch]').forEach(btn=>btn.onclick=async()=>{
+    const ids=selected(), status=Number(btn.dataset.batch);
+    if(API.preview) return toast('预览版不修改商品','info');
+    if(!ids.length || !await confirmDialog('确定'+(status?'上架':'下架')+ids.length+' 件商品？')) return;
+    const buttons=document.querySelectorAll('[data-batch]');
+    buttons.forEach(b=>b.disabled=true);
+    const results=await Promise.allSettled(ids.map(id=>API.products.setStatus(id,status)));
+    const failed=results.filter(r=>r.status==='rejected').length;
+    toast('成功 '+(ids.length-failed)+' 件，失败 '+failed+' 件',failed?'warning':'success');
+    await load();
+    buttons.forEach(b=>b.disabled=false);
+  });
   function bindRowEvents() {
+    tbody.querySelectorAll('[data-view]').forEach(btn=>btn.onclick=()=>{
+      const p=currentList.find(row=>row.id===Number(btn.dataset.view));
+      const drawer=document.getElementById('drawer');
+      drawer.querySelector('article').innerHTML=thumbnail(p)+'<h2>'+escapeHtml(p.name)+'</h2><p>'+escapeHtml(p.sku)+'</p>'+
+        '<strong>'+formatMoney(p.price)+'</strong><dl>'+
+        [['品牌',p.brand],['分类',p.category],['库存',p.stock],['销量',p.sales],['状态',Number(p.status)?'已上架':'已下架']]
+        .map(([k,v])=>'<dt>'+k+'</dt><dd>'+escapeHtml(v ?? '—')+'</dd>').join('')+'</dl><p>'+escapeHtml(p.description || '')+'</p>';
+      drawer.showModal();
+    });
     tbody.querySelectorAll('.switch input[data-id]').forEach(function (cb) {
       cb.addEventListener('change', async function () {
         var id = Number(cb.getAttribute('data-id'));
@@ -72,6 +111,7 @@
         cb.disabled = true;
         try {
           await API.products.setStatus(id, newStatus);
+          currentList.find(p=>p.id===id).status=newStatus;
           toast(newStatus === 1 ? '商品已上架' : '商品已下架', 'success');
         } catch (e) {
           toast(e.message, 'error');
@@ -95,6 +135,7 @@
 
   async function load() {
     tbody.innerHTML = tableLoadingHTML(9);
+    sync();
     try {
       var data = await API.products.list({
         keyword: state.keyword,
@@ -117,6 +158,7 @@
     var isEdit = !!p;
     p = p || {};
     return '' +
+      '<div class="form-item"><label>商品主图地址</label><input class="form-control" maxlength="255" id="f_image" value="'+escapeHtml(p.image||'')+'"></div>' +
       '<div class="form-item"><label>商品名称 <span class="req">*</span></label>' +
       '<input class="form-control" id="f_name" maxlength="120" value="' + escapeHtml(p.name || '') + '"></div>' +
       '<div class="form-row">' +
@@ -155,6 +197,7 @@
         name: name,
         sku: document.getElementById('f_sku').value.trim(),
         category_id: Number(document.getElementById('f_category').value || 0),
+        image: document.getElementById('f_image').value.trim(),
         brand: document.getElementById('f_brand').value.trim(),
         price: Number(document.getElementById('f_price').value || 0),
         cost: Number(document.getElementById('f_cost').value || 0),

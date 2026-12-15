@@ -339,7 +339,7 @@
     '  <nav class="sidebar-nav">' +
     '    <a class="nav-item" data-page="dashboard.html" href="dashboard.html"><span class="nav-icon"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M3 3h7v10H3z M14 3h7v6h-7z M3 17h7v4H3z M14 13h7v8h-7z"/></svg></span><span>工作台</span></a>' +
     '    <div class="nav-group open" data-group="product">' +
-    '      <div class="nav-group-title"><span class="nav-icon"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M8 5l9 5"/></svg></span><span>商品</span><span class="nav-arrow">▸</span></div>' +
+    '      <div class="nav-group-title"><span class="nav-icon"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M8 5l9 5"/></svg></span><span>商品中心</span><span class="nav-arrow">▸</span></div>' +
     '      <div class="nav-group-items">' +
     '        <a class="nav-item" data-page="product.html" href="product.html">商品管理</a>' +
     '        <a class="nav-item" data-page="category.html" href="category.html">商品分类</a>' +
@@ -347,7 +347,7 @@
     '      </div>' +
     '    </div>' +
     '    <div class="nav-group open" data-group="trade">' +
-    '      <div class="nav-group-title"><span class="nav-icon"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M5 3h14v18l-4-2-3 2-3-2-4 2z M9 8h6 M9 12h5"/></svg></span><span>交易</span><span class="nav-arrow">▸</span></div>' +
+    '      <div class="nav-group-title"><span class="nav-icon"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M5 3h14v18l-4-2-3 2-3-2-4 2z M9 8h6 M9 12h5"/></svg></span><span>交易中心</span><span class="nav-arrow">▸</span></div>' +
     '      <div class="nav-group-items">' +
     '        <a class="nav-item" data-page="order.html" href="order.html">订单管理</a>' +
     '        <a class="nav-item" data-page="customer.html" href="customer.html">客户管理</a>' +
@@ -360,13 +360,13 @@
     '      </div>' +
     '    </div>' +
     '    <div class="nav-group" data-group="ai">' +
-    '      <div class="nav-group-title"><span class="nav-icon"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 012 2v10a2 2 0 01-2 2H9l-6 4V6a2 2 0 012-2 M8 9h9 M8 13h6"/></svg></span><span>业务助手</span><span class="nav-arrow">▸</span></div>' +
+    '      <div class="nav-group-title"><span class="nav-icon"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 012 2v10a2 2 0 01-2 2H9l-6 4V6a2 2 0 012-2 M8 9h9 M8 13h6"/></svg></span><span>智能中心</span><span class="nav-arrow">▸</span></div>' +
     '      <div class="nav-group-items">' +
-    '        <a class="nav-item" data-page="ai.html" href="ai.html">AI助手</a>' +
+    '        <a class="nav-item" data-page="ai.html" href="ai.html">智能助手</a>' +
     '        <a class="nav-item" data-page="rag.html" href="rag.html">知识库</a>' +
-    '        <a class="nav-item" data-page="agent.html" href="agent.html">商品Agent</a>' +
+    '        <a class="nav-item" data-page="models.html" href="models.html">模型管理</a>' +
     '        <a class="nav-item" data-page="mcp.html" href="mcp.html">MCP工具</a>' +
-    '        <a class="nav-item" data-page="trace.html" href="trace.html">调用链</a>' +
+    '        <a class="nav-item" data-page="trace.html" href="trace.html">执行记录</a>' +
     '      </div>' +
     '    </div>' +
     '    <div class="nav-group" data-group="system">' +
@@ -398,11 +398,7 @@
     '<div class="ai-float" id="aiFloat">' +
     '  <div class="ai-float-panel" id="aiFloatPanel">' +
     '    <div class="ai-float-header">' +
-    '      <span class="ai-float-title">业务助手</span>' +
-    '      <div class="ai-mode-switch">' +
-    '        <button class="ai-mode active" data-mode="chat" type="button">普通问答</button>' +
-    '        <button class="ai-mode" data-mode="agent" type="button">Agent</button>' +
-    '      </div>' +
+    '      <span class="ai-float-title">智能中心</span>' +
     '      <button class="ai-float-close" id="aiFloatClose" type="button">&times;</button>' +
     '    </div>' +
     '    <div class="ai-float-body" id="aiFloatBody">' +
@@ -507,12 +503,23 @@
     }
   }
 
+  global.executionDetails = function(data) {
+    if (!data.intent) return '';
+    const {label,confidence,route}=data.intent;
+    const names={inventory:'库存',order:'订单',product:'商品',knowledge:'知识库',analytics:'销售分析',chat:'普通问答',unknown:'待澄清',agent:'综合查询'};
+    const steps=[names[label]||label];
+    if(confidence!=null) steps[0]+=' '+Math.round(confidence*100)+'%';
+    if(route==='rag') steps.push('知识库检索');
+    (data.tool_calls||[]).forEach(c=>steps.push(c.tool));
+    steps.push(route==='clarify'?'补充信息':'返回结果');
+    return '<details class="steps"><summary>'+(API.preview?'模拟流程':'执行过程')+'</summary>'+steps.map(escapeHtml).join(' → ')+'</details>';
+  };
+
   function initAiFloat() {
     var panel = document.getElementById('aiFloatPanel');
     var btn = document.getElementById('aiFloatBtn');
     if (!panel || !btn) return;
 
-    var mode = 'chat';
     var body = document.getElementById('aiFloatBody');
     var input = document.getElementById('aiFloatInput');
 
@@ -521,32 +528,22 @@
       panel.classList.remove('show');
     });
 
-    document.querySelectorAll('.ai-float .ai-mode').forEach(function (b) {
-      b.addEventListener('click', function () {
-        mode = b.getAttribute('data-mode');
-        document.querySelectorAll('.ai-float .ai-mode').forEach(function (x) { x.classList.remove('active'); });
-        b.classList.add('active');
-      });
-    });
-
     async function send() {
       var q = input.value.trim();
       if (!q) return;
       input.value = '';
       appendChatMsg(body, 'user', escapeHtml(q));
-      var loading = appendChatLoading(body, mode === 'agent' ? 'Agent 执行中' : '思考中');
+      var loading = appendChatLoading(body, '正在查询');
       try {
-        var data = mode === 'agent'
-          ? await API.agent.chat({ question: q, session_id: 'float' })
-          : await API.ai.chat({ question: q, session_id: 'float' });
+        var data = await API.ai.chat({ question: q, session_id: 'float' });
         if (loading) loading.remove();
-        var html = renderMarkdown(data.answer || '（无回答）');
+        var html = renderMarkdown(data.answer || '（无回答）') + executionDetails(data);
         if (data.refs && data.refs.length) {
           html += '<div class="ai-refs">引用：' + data.refs.map(function (r) {
             return '<span class="ref-chip">' + escapeHtml(r) + '</span>';
           }).join('') + '</div>';
         }
-        html += '<div class="ai-meta">耗时 ' + (data.elapsed_ms || 0) + ' ms</div>';
+        if(!API.preview) html += '<div class="ai-meta">耗时 ' + (data.elapsed_ms || 0) + ' ms</div>';
         appendChatMsg(body, 'bot', html);
       } catch (err) {
         if (loading) loading.remove();

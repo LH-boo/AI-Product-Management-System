@@ -6,6 +6,7 @@ from pathlib import Path
 from threading import Lock
 
 from config import settings
+from services.telemetry import measured
 
 GROUPS = {
     "product": ("search_product", "search_product_by_category", "get_product_detail"),
@@ -89,6 +90,7 @@ def _generate(text):
     return resolve(value if isinstance(value, str) else "unknown")
 
 
+@measured("intent")
 def predict(text):
     if not enabled():
         raise ValueError("请配置 INTENT_MODEL_PATH 或 INTENT_BASE_URL")

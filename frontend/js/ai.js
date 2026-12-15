@@ -9,8 +9,8 @@
   var messages = null;
 
   var EXAMPLES = [
-    '商品上架需要准备哪些资料？',
-    '库存预警线是怎么定义的？',
+    '哪些商品需要补货？',
+    '近七天销售额是多少？',
     '售后服务政策包含哪些内容？',
     '系统支持哪些功能模块？'
   ];
@@ -37,7 +37,7 @@
     host.innerHTML = html;
     messages = document.getElementById('aiChatMessages');
     appendChatMsg(messages, 'bot',
-      '你好，我是基于知识库的 AI 助手 🤖<br>可以问我商品的<b>资料</b>、<b>库存规则</b>、<b>售后政策</b>、<b>系统说明</b>等问题。');
+      '想了解哪项业务？可以直接输入商品名称、订单号或需要分析的时间范围。');
     bindChat();
   }
 
@@ -67,18 +67,13 @@
       var data = await API.ai.chat({ question: q, session_id: sessionId });
       if (loading) loading.remove();
       var html = renderMarkdown(data.answer || '（无回答）');
-      if (data.intent) {
-        var score = data.intent.confidence;
-        html += '<div class="ai-meta">意图 ' + escapeHtml(data.intent.label) +
-          (score == null ? '' : ' · ' + Math.round(score * 100) + '%') +
-          ' · 路由 ' + escapeHtml(data.intent.route) + '</div>';
-      }
+      html += executionDetails(data);
       if (data.refs && data.refs.length) {
         html += '<div class="ai-refs">引用来源：' + data.refs.map(function (r) {
           return '<span class="ref-chip">' + escapeHtml(r) + '</span>';
         }).join('') + '</div>';
       }
-      html += '<div class="ai-meta">耗时 ' + (data.elapsed_ms || 0) + ' ms · 会话 ' +
+      if (!API.preview) html += '<div class="ai-meta">耗时 ' + (data.elapsed_ms || 0) + ' ms · 会话 ' +
         escapeHtml(data.session_id || sessionId) + '</div>';
       appendChatMsg(messages, 'bot', html);
       loadHistory();

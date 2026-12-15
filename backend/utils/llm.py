@@ -40,13 +40,21 @@ def get_embedding_client() -> OpenAI:
     return _embedding_client
 
 
+from services.telemetry import measured
+
+
+@measured("answer")
+def completion(**kwargs):
+    return get_llm_client().chat.completions.create(**kwargs)
+
+
 def chat(
     messages: List[dict],
     temperature: Optional[float] = None,
     model: Optional[str] = None,
 ) -> str:
     """调用大模型，返回纯文本答案"""
-    resp = get_llm_client().chat.completions.create(
+    resp = completion(
         model=model or settings.LLM_MODEL,
         messages=messages,
         temperature=settings.LLM_TEMPERATURE if temperature is None else temperature,

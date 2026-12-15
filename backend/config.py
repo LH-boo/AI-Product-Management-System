@@ -50,6 +50,8 @@ class Settings:
             f"@{self.MYSQL_HOST}:{self.MYSQL_PORT}/{self.MYSQL_DB}?charset=utf8mb4"
         )
 
+    INTENT_VERSION = _get("INTENT_VERSION", "")
+    LLM_VERSION = _get("LLM_VERSION", "")
     INTENT_MODEL_PATH = _get("INTENT_MODEL_PATH")
     INTENT_ADAPTER = _get("INTENT_ADAPTER")
     INTENT_DEVICE = _get("INTENT_DEVICE", "cpu")

@@ -9,6 +9,8 @@
 
   /* ---------------- 统计卡片 ---------------- */
   function renderStats(d) {
+    document.getElementById('pending').textContent = d.pending_order_count;
+    document.getElementById('shortage').textContent = d.low_stock_count;
     var metrics = [
       ['销售总额', formatMoney(d.sales_amount), 'analytics', '今日订单', d.today_order_count, 'order'],
       ['订单总数', formatNumber(d.order_count), 'order', '待处理订单', d.pending_order_count, 'order'],
@@ -91,9 +93,17 @@
     document.querySelectorAll('[data-days]').forEach(function (btn) {
       btn.setAttribute('aria-pressed', String(Number(btn.dataset.days) === days));
     });
-    return API.analytics.trend(days).then(function (list) {
-      if (days === latestTrendDays) renderTrend(list, days);
+    const summary = document.getElementById('comparison');
+    summary.textContent = '正在汇总…';
+    return API.analytics.trend(days * 2).then(function (list) {
+      if (days !== latestTrendDays) return;
+      const sum = rows => rows.reduce((n,r)=>n+Number(r.amount),0);
+      const now=sum(list.slice(-days)), prev=sum(list.slice(-2*days,-days));
+      const change = prev && list.length>=days*2 ? ((now-prev)/prev*100).toFixed(1)+'%' : '暂无可比数据';
+      summary.textContent = formatMoney(now)+'   ·   较前 '+days+' 天  '+(prev && now>prev ? '+' : '')+change;
+      renderTrend(list.slice(-days), days);
     }).catch(function () {
+      if (days === latestTrendDays) summary.textContent = '';
       var chart = getChart('trendChart');
       if (chart && days === latestTrendDays) chart.setOption(noDataOption('趋势数据暂时不可用'), true);
     });

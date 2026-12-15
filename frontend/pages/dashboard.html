@@ -19,6 +19,12 @@
     </div>
     <div id="statGrid" aria-live="polite">正在读取经营数据…</div>
 
+    <section class="workline">
+      <strong>今日跟进</strong>
+      <a href="order.html?status=pending">待付款订单 <b id="pending">—</b> ↗</a>
+      <a href="inventory.html?status=warning">库存预警 <b id="shortage">—</b> ↗</a>
+      <a href="ai.html">询问业务助手 →</a>
+    </section>
     <!-- 图表区 -->
     <div class="chart-grid">
       <div class="card">
@@ -30,7 +36,7 @@
             <button data-days="30" aria-pressed="false">30 天</button>
           </div>
         </div>
-        <div class="card-body"><div class="chart-box" id="trendChart"></div></div>
+        <div class="card-body"><div id="comparison" aria-live="polite"></div><div class="chart-box" id="trendChart"></div></div>
       </div>
 
       <div class="card">

@@ -30,36 +30,74 @@
     document.querySelector('main').prepend(notice);
   }
 
-  function demo(path, method) {
-    if (method && method !== 'GET') throw new Error('预览模式不支持写入或模型调用');
-    var url = new URL(path, location.origin);
-    var days = Number(url.searchParams.get('days') || 7);
-    var products = ['折叠露营椅','手冲咖啡壶','无线降噪耳机','轻量双肩包','陶瓷马克杯'].map(function (name, i) {
-      return {id:i+1, product_id:i+1, name:name, product_name:name, sku:'HX-100'+i,
-        category_name:['户外','家居','数码','户外','家居'][i], price:[239,159,699,329,89][i],
-        sales:[381,325,286,237,181][i], status:'on_sale', current_stock:[86,12,73,52,16][i], safe_stock:25};
+  function demo(path, options) {
+    const url = new URL(path, location.origin), q = url.searchParams, route = url.pathname;
+    const categories = ['户外','家居','数码'].map((name,i)=>({id:i+1,name,children:[],status:1}));
+    const products = ['折叠露营椅','手冲咖啡壶','无线降噪耳机','轻量双肩包','陶瓷马克杯'].map((name,i)=>{
+      const cat = categories[[0,1,2,0,1][i]];
+      return {id:i+1, name, image:'../assets/item-'+i+'.svg', sku:'HX-100'+i, category_id:cat.id, category:cat.name,
+        price:[239,159,699,329,89][i], stock:[86,12,73,52,16][i], status:1,
+        brand:['松野','白屿','听岚','松野','白屿'][i], sales:0};
     });
-    var routes = {
-      '/api/analytics/overview':{sales_amount:368420,order_count:1260,product_count:5,category_count:3,
-        today_order_count:46,pending_order_count:18,stock_total:239,low_stock_count:2,customer_count:862},
-      '/api/analytics/sales/trend':Array.from({length:days}, function (_,i) {
-        var d = new Date();
-        d.setDate(d.getDate()-days+i+1);
-        return {date:(d.getMonth()+1)+'/'+d.getDate(), amount:Math.round(8600+2300*Math.cos((days-i)*1.4)+1400*Math.sin(days-i))};
-      }),
-      '/api/analytics/sales/category':['户外','家居','数码'].map(function(name,i){return {name:name,amount:[158420,92000,118000][i]};}),
-      '/api/analytics/top-products':products, '/api/analytics/inventory':products,
-      '/api/inventory/warning':products.filter(function(p){return p.current_stock<p.safe_stock;}),
-      '/api/products':{list:products,total:5}, '/api/inventory':{list:products,total:5},
-      '/api/categories':['户外','家居','数码'].map(function(name,i){return {id:i+1,name:name,children:[]};})
+    const customers = ['林晴','周远','许然','程晓','叶舟','李桐'].map((name,i)=>({
+      id:i+1,name,phone:'138****102'+i,email:'demo'+i+'@example.com',level:'normal',level_text:'普通客户',status:1
+    }));
+    const date = n => {
+      const d = new Date(); d.setDate(d.getDate()-n);
+      return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
     };
-    return routes[url.pathname] || (['/api/orders','/api/customers','/api/logs'].includes(url.pathname) ? {list:[],total:0} : []);
+    const orders = Array.from({length:180},(_,i)=>{
+      const p=products[(i*3+Math.floor(i/4))%5], c=customers[i%6], quantity=1+(i*7%4);
+      p.sales+=quantity;
+      return {id:i+1,order_no:'HX'+(20180-i),customer_name:c.name,customer_id:c.id,
+        status:i<2?'pending':'completed',status_text:i<2?'待付款':'已完成',
+        created_at:date(Math.floor(i/3))+' 10:00:00',total_amount:quantity*p.price,
+        items:[{product_name:p.name,price:p.price,quantity,subtotal:quantity*p.price}]};
+    });
+    const sum = rows=>rows.reduce((n,o)=>n+o.total_amount,0);
+    customers.forEach(c=>{
+      const rows=orders.filter(o=>o.customer_id===c.id);
+      Object.assign(c,{orders:rows,recent_orders:rows.slice(0,5),total_orders:rows.length,total_amount:sum(rows),last_order_time:rows[0].created_at});
+    });
+    const inventory=products.map(p=>({...p,product_name:p.name,product_id:p.id,current_stock:p.stock,
+      safe_stock:25,status:p.stock<=25?'warning':'normal'}));
+    if (['/api/ai/chat','/api/ai/agent/chat'].includes(route)) {
+      const text=options.body.question;
+      const stock=/库存|补货/.test(text), sales=/销售|热销/.test(text);
+      const label=stock?'inventory':sales?'analytics':'unknown';
+      return {answer:stock?'手冲咖啡壶剩余 12 件，陶瓷马克杯剩余 16 件，均低于安全库存 25 件。':sales?
+        '近 7 天销售额为 '+sum(orders.slice(0,21))+' 元，共 21 笔订单。':'演示模式可试问「哪些商品需要补货？」或「近七天销售额是多少？」',
+        intent:{label,route:stock||sales?'agent':'clarify'},tool_calls:stock||sales?[{tool:stock?'get_low_stock_products':'get_sales_statistics'}]:[],session_id:'demo'};
+    }
+    if(options.method && options.method!=='GET') throw new Error('预览仅供浏览，请在本地部署后操作');
+    const tables={products,inventory,orders,customers};
+    const [, ,key,id]=route.split('/');
+    if(Object.hasOwn(tables,key)){
+      if(id==='warning') return inventory.filter(p=>p.status==='warning');
+      if(id) return tables[key].find(p=>p.id===Number(id));
+      const list=tables[key].filter(p=>['category_id','status','level'].every(k=>!q.get(k)||String(p[k])===q.get(k)) &&
+        [p.name,p.sku,p.order_no,p.customer_name,p.phone].join(' ').toLowerCase().includes((q.get('keyword')||'').toLowerCase()));
+      const page=Number(q.get('page')||1),size=Number(q.get('page_size')||10);
+      return {list:list.slice((page-1)*size,page*size),total:list.length,page,page_size:size,pages:Math.ceil(list.length/size)};
+    }
+    const days=Number(q.get('days')||7);
+    const routes={
+      '/api/analytics/overview':{sales_amount:sum(orders),order_count:orders.length,product_count:5,category_count:3,
+        today_order_count:3,pending_order_count:2,stock_total:239,low_stock_count:2,customer_count:6},
+      '/api/analytics/sales/trend':Array.from({length:days},(_,i)=>{
+        const d=date(days-i-1); return {date:d.slice(5),amount:sum(orders.filter(o=>o.created_at.startsWith(d)))};
+      }),
+      '/api/analytics/sales/category':categories.map(c=>({name:c.name,amount:products.filter(p=>p.category===c.name).reduce((n,p)=>n+p.sales*p.price,0)})),
+      '/api/analytics/top-products':products.sort((a,b)=>b.sales-a.sales),'/api/analytics/inventory':inventory,
+      '/api/categories':categories,'/api/ai/models':{preview:true,models:[{name:'意图分类器'},{name:'Qwen 8B'}]}
+    };
+    return routes[route] || [];
   }
 
   /** 核心请求方法：自动 JSON 序列化、统一错误处理 */
   async function request(path, options) {
     options = options || {};
-    if (preview) return demo(path, options.method);
+    if (preview) return demo(path, options);
     var opts = {
       method: options.method || 'GET',
       headers: Object.assign({}, options.headers)
@@ -96,7 +134,7 @@
   }
 
   var API = {
-    request: request,
+    preview: preview, request: request,
     buildQuery: buildQuery,
 
     /* 系统 */

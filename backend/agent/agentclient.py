@@ -23,7 +23,7 @@ from config import settings
 from services import intent
 from database import SessionLocal
 from models.agent_log import AgentLog
-from utils.llm import get_llm_client
+from utils.llm import completion
 
 logger = logging.getLogger("agent.client")
 
@@ -92,7 +92,6 @@ def run_agent(question: str, session_id: str = "default", db: Optional[Session] 
 
 def _run_with_llm(question: str, tool_calls: List[dict], label: str) -> str:
     """走 OpenAI function calling：LLM 决定调用哪个工具，结果回填后生成最终答案"""
-    client = get_llm_client()
     allowed = intent.GROUPS.get(label)
     tools = [t for t in TOOLS_SCHEMA if not allowed or t["function"]["name"] in allowed]
     names = {t["function"]["name"] for t in tools}
@@ -105,7 +104,7 @@ def _run_with_llm(question: str, tool_calls: List[dict], label: str) -> str:
     ]
 
     for _ in range(MAX_ROUNDS):
-        response = client.chat.completions.create(
+        response = completion(
             model=settings.LLM_MODEL,
             messages=messages,
             tools=tools,
@@ -155,7 +154,7 @@ def _run_with_llm(question: str, tool_calls: List[dict], label: str) -> str:
             )
 
     # 达到最大轮次：再问一次（不给工具）逼模型基于已有数据总结
-    final = client.chat.completions.create(
+    final = completion(
         model=settings.LLM_MODEL,
         messages=messages,
         temperature=settings.LLM_TEMPERATURE,

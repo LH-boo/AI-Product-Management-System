@@ -35,11 +35,17 @@
         <button class="btn btn-primary" id="addBtn" type="button">+ 新增商品</button>
       </div>
 
+      <div class="bulk" hidden>
+        <span id="selectedCount"></span>
+        <button class="btn-text" data-batch="1">批量上架</button>
+        <button class="btn-text" data-batch="0">批量下架</button>
+      </div>
+      <dialog id="drawer" aria-label="商品详情"><form method="dialog"><button class="btn-text">关闭 ×</button></form><article></article></dialog>
       <div class="table-wrap">
         <table class="table">
           <thead>
             <tr>
-              <th>商品</th>
+              <th><input id="selectPage" type="checkbox" aria-label="全选当前页"> 商品</th>
               <th>SKU</th>
               <th>分类</th>
               <th>品牌</th>

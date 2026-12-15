@@ -95,3 +95,15 @@
   .order-items-head, .order-item-row { grid-template-columns: 1.6fr .8fr .7fr 1fr 36px; gap: 6px; }
   .detail-grid { grid-template-columns: 1fr; }
 }
+
+#drawer { margin:0 0 0 auto; width:min(440px,100vw); height:100dvh; max-height:none; max-width:100vw; color:var(--text); padding:28px; border:0; overflow-wrap:anywhere }
+#drawer::backdrop { background:#10292855 }
+#drawer form { text-align:right }
+#drawer h2 { margin:20px 0 6px }
+#drawer strong { display:block; margin-top:24px; font-size:26px; color:var(--primary) }
+#drawer p { color:var(--text-secondary); line-height:1.8 }
+.bulk:not([hidden]) { display:flex; align-items:center; gap:20px; padding:14px 20px; background:var(--primary-light) }
+.thumb { width:46px; height:46px; object-fit:cover; border-radius:9px }
+#drawer .thumb { width:100%; height:210px; object-fit:contain; background:var(--bg) }
+.product-cell button { cursor:pointer; color:var(--primary); text-align:left }
+input[type=checkbox] { accent-color:var(--primary) }
