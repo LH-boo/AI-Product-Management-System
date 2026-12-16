@@ -209,6 +209,10 @@
       if (safe !== '' && safe !== null) body.safe_stock = Number(safe);
 
       try {
+        if (document.body.dataset.role === 'operations') {
+          delete body.stock;
+          delete body.safe_stock;
+        }
         if (isEdit) await API.products.update(product.id, body);
         else await API.products.create(body);
         toast(isEdit ? '修改成功' : '创建成功', 'success');
@@ -218,6 +222,10 @@
         return false; // 保持弹窗打开
       }
     }, { width: '580px' });
+    if (document.body.dataset.role === 'operations') {
+      document.getElementById('f_stock').disabled = true;
+      document.getElementById('f_safe').disabled = true;
+    }
   }
 
   async function removeProduct(product) {

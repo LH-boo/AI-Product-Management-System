@@ -364,6 +364,7 @@
     '      <div class="nav-group-items">' +
     '        <a class="nav-item" data-page="ai.html" href="ai.html">智能助手</a>' +
     '        <a class="nav-item" data-page="rag.html" href="rag.html">知识库</a>' +
+    '        <a class="nav-item" data-page="evaluation.html" href="evaluation.html">检索评估</a>' +
     '        <a class="nav-item" data-page="models.html" href="models.html">模型管理</a>' +
     '        <a class="nav-item" data-page="mcp.html" href="mcp.html">MCP工具</a>' +
     '        <a class="nav-item" data-page="trace.html" href="trace.html">执行记录</a>' +
@@ -496,7 +497,20 @@
         } catch(e) { toast(e.message, 'error'); }
       };
       if (!API.preview) API.request('/api/auth/me').then(profile => {
-        user.querySelector('.user-name').textContent = profile.nickname;
+        const roles = {admin:'管理员',operations:'运营',warehouse:'仓库',user:'只读'};
+        user.querySelector('.user-name').textContent = profile.nickname+' · '+(roles[profile.role] || '只读');
+        document.body.dataset.role = profile.role;
+        const stock = location.pathname.endsWith('/inventory.html');
+        const business = /\/(category|product|order|customer)\.html$/.test(location.pathname);
+        if ((stock || business) && !['admin',stock?'warehouse':'operations'].includes(profile.role)) {
+          document.body.classList.add('view-only');
+        }
+        if (profile.role !== 'admin') {
+          ['models','logs','settings','mcp','evaluation'].forEach(key=>{
+            document.querySelectorAll('[href="'+key+'.html"]').forEach(link=>link.hidden=true);
+          });
+          document.querySelectorAll('#reindexBtn,#uploadBtn,#uploadFile').forEach(el=>el.disabled=true);
+        }
         user.querySelector('.user-avatar').textContent = profile.nickname.slice(0,1);
       }).catch(e=>toast(e.message,'error'));
     }

@@ -275,3 +275,8 @@ select.form-control { cursor: pointer; }
 .steps { font-size:13px; color:var(--text-secondary); padding-top:10px }
 .steps summary { color:var(--primary); cursor:pointer }
 @media(max-width:630px){ .workline { gap:12px } .workline strong { width:100% } }
+
+.header [hidden],.sidebar [hidden],
+.view-only :is(#addBtn,#addRootBtn,#inBtn,#outBtn,#selectPage,.pick,.switch,[data-batch]),
+.view-only [data-act]:not([data-act="detail"]) {display:none}
+#history button.history-item {display:block;text-align:left;width:100%;max-width:100%}

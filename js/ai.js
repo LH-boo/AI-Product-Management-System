@@ -5,7 +5,9 @@
 (function () {
   'use strict';
 
-  var sessionId = 'default';
+  var sessionId = newId();
+  var busy = false;
+  function newId() { return Array.from(crypto.getRandomValues(new Uint32Array(4)), n=>n.toString(16).padStart(8,'0')).join(''); }
   var messages = null;
 
   var EXAMPLES = [
@@ -57,7 +59,8 @@
   async function send(text) {
     var input = document.getElementById('aiChatInput');
     var q = (text !== undefined && text !== null) ? String(text).trim() : (input ? input.value.trim() : '');
-    if (!q) return;
+    if (!q || busy) return;
+    busy = true;
     if (input) input.value = '';
 
     appendChatMsg(messages, 'user', escapeHtml(q));
@@ -68,19 +71,19 @@
       if (loading) loading.remove();
       var html = renderMarkdown(data.answer || '（无回答）');
       html += executionDetails(data);
+      if (data.resolved_question) html += '<div class="ai-meta">本轮理解 · '+escapeHtml(data.resolved_question)+'</div>';
       if (data.refs && data.refs.length) {
         html += '<div class="ai-refs">引用来源：' + data.refs.map(function (r) {
           return '<span class="ref-chip">' + escapeHtml(r) + '</span>';
         }).join('') + '</div>';
       }
-      if (!API.preview) html += '<div class="ai-meta">耗时 ' + (data.elapsed_ms || 0) + ' ms · 会话 ' +
-        escapeHtml(data.session_id || sessionId) + '</div>';
+      if (!API.preview) html += '<div class="ai-meta">耗时 ' + (data.elapsed_ms || 0) + ' ms' + '</div>';
       appendChatMsg(messages, 'bot', html);
       loadHistory();
     } catch (e) {
       if (loading) loading.remove();
       appendChatMsg(messages, 'bot', '<span class="text-danger">' + escapeHtml(e.message) + '</span>');
-    }
+    } finally { busy = false; }
   }
 
   function renderExamples() {
@@ -96,33 +99,28 @@
   async function loadHistory() {
     var box = document.getElementById('history');
     try {
-      var list = await API.ai.history(sessionId, 20);
-      if (!list || !list.length) {
-        box.innerHTML = '<div class="empty" style="padding:18px 0;"><div class="empty-text">暂无历史记录</div></div>';
-        return;
-      }
-      box.innerHTML = list.slice().reverse().map(function (item, index) {
-        return '<div class="history-item" data-index="' + index + '">' +
-          '<div class="h-q" title="' + escapeHtml(item.question) + '">' + escapeHtml(item.question) + '</div>' +
-          '<div class="h-t">' + formatDate(item.created_at) + ' · ' + (item.elapsed_ms || 0) + 'ms</div>' +
-          '</div>';
-      }).join('');
-
-      var items = list.slice().reverse();
-      box.querySelectorAll('.history-item').forEach(function (el) {
-        el.addEventListener('click', function () {
-          var item = items[Number(el.getAttribute('data-index'))];
-          if (!item) return;
-          appendChatMsg(messages, 'user', escapeHtml(item.question));
-          var html = renderMarkdown(item.answer || '（无回答）');
-          if (item.refs) {
-            html += '<div class="ai-refs">引用来源：' + String(item.refs).split(',').filter(Boolean).map(function (r) {
-              return '<span class="ref-chip">' + escapeHtml(r) + '</span>';
-            }).join('') + '</div>';
-          }
-          html += '<div class="ai-meta">历史记录 · ' + formatDate(item.created_at) + '</div>';
-          appendChatMsg(messages, 'bot', html);
-        });
+      const list = await API.request('/api/ai/conversations');
+      box.innerHTML = list.length ? '' : '<p class="ai-meta">暂无会话</p>';
+      list.forEach(item=>{
+        const button=document.createElement('button');
+        button.className='history-item';
+        button.innerHTML='<div class="h-q">'+escapeHtml(item.title)+'</div><div class="h-t">'+escapeHtml(item.updated.replace('T',' '))+'</div>';
+        button.onclick=async()=>{
+          if (busy) return;
+          busy=true;
+          try {
+            const rows=await API.ai.history(item.session_id, 50);
+            sessionId=item.session_id;
+            messages.replaceChildren();
+            rows.forEach(row=>{
+              appendChatMsg(messages,'user',escapeHtml(row.question));
+              appendChatMsg(messages,'bot',renderMarkdown(row.answer || '') +
+                (row.refs ? '<div class="ai-meta">来源 · '+escapeHtml(row.refs)+'</div>' : ''));
+            });
+          } catch(err) { toast(err.message,'error'); }
+          finally { busy=false; }
+        };
+        box.append(button);
       });
     } catch (e) {
       box.innerHTML = '<div class="empty" style="padding:18px 0;"><div class="empty-text text-danger">' +
@@ -136,11 +134,10 @@
     loadHistory();
 
     document.getElementById('clearBtn').addEventListener('click', async function () {
-      var ok = await confirmDialog('确定清空当前会话窗口吗？（仅清空页面展示，服务端历史记录会保留）');
-      if (!ok) return;
-      messages.innerHTML = '';
-      appendChatMsg(messages, 'bot', '会话已清空，有什么可以帮你？');
-      toast('会话已清空', 'success');
+      if (busy) return;
+      sessionId=newId();
+      messages.replaceChildren();
+      appendChatMsg(messages,'bot','新会话已开启，可以直接提问。');
     });
   }
 

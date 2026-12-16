@@ -107,3 +107,5 @@
 #drawer .thumb { width:100%; height:210px; object-fit:contain; background:var(--bg) }
 .product-cell button { cursor:pointer; color:var(--primary); text-align:left }
 input[type=checkbox] { accent-color:var(--primary) }
+
+body[data-role="operations"]:has(#selectPage) [data-act="del"] {display:none}
