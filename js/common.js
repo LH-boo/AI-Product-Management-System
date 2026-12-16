@@ -477,7 +477,29 @@
     });
   }
 
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && !API.preview) location.reload();
+  });
+
   function initHeader() {
+    const user = document.querySelector('.header-user');
+    if (user) {
+      const exit = document.createElement('button');
+      exit.className = 'btn-text';
+      exit.style.whiteSpace = 'nowrap';
+      exit.textContent = API.preview ? '登录预览' : '退出登录';
+      user.after(exit);
+      exit.onclick = async () => {
+        try {
+          if (!API.preview) await API.request('/api/auth/logout', { method:'POST' });
+          location.replace('login.html');
+        } catch(e) { toast(e.message, 'error'); }
+      };
+      if (!API.preview) API.request('/api/auth/me').then(profile => {
+        user.querySelector('.user-name').textContent = profile.nickname;
+        user.querySelector('.user-avatar').textContent = profile.nickname.slice(0,1);
+      }).catch(e=>toast(e.message,'error'));
+    }
     var toggle = document.getElementById('sidebarToggle');
     if (toggle) {
       toggle.addEventListener('click', function () {
