@@ -15,7 +15,7 @@ AI 智能商品管理系统 —— FastAPI 主入口
 import logging
 
 from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
+from api.auth_api import protect, router as auth_router
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -34,14 +34,8 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# 允许跨域（前端单独用 Live Server 打开时需要）
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app.middleware("http")(protect)
+app.include_router(auth_router)
 
 
 @app.on_event("startup")

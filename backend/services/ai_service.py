@@ -95,6 +95,7 @@ def get_chat_history(session_id: str = "default", limit: int = 20, db: Optional[
     try:
         rows = (
             session.query(ChatHistory)
+            .filter(ChatHistory.user_id == session.info.get("user_id", 0))
             .filter(ChatHistory.session_id == (session_id or "default"))
             .order_by(ChatHistory.id.desc())
             .limit(int(limit or 20))
@@ -111,13 +112,15 @@ def get_trace(limit: int = 20, db: Optional[Session] = None) -> List[dict]:
     own_session = db is None
     session = db or SessionLocal()
     try:
+        prefix = AgentLog.account_prefix(session.info.get("user_id", 0))
         rows = (
             session.query(AgentLog)
+            .filter(AgentLog.session_id.startswith(prefix))
             .order_by(AgentLog.id.desc())
             .limit(int(limit or 20))
             .all()
         )
-        return [row.to_dict() for row in rows]
+        return [dict(row.to_dict(), session_id=row.session_id[len(prefix):]) for row in rows]
     finally:
         if own_session:
             session.close()
@@ -138,6 +141,7 @@ def _save_history(
     try:
         session.add(
             ChatHistory(
+                user_id=session.info.get("user_id", 0),
                 session_id=session_id,
                 question=question,
                 answer=answer,

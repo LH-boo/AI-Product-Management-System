@@ -21,6 +21,11 @@ class AgentLog(Base):
     elapsed_ms = Column(Integer, default=0, comment="执行耗时毫秒")
     created_at = Column(DateTime, default=datetime.now)
 
+    @staticmethod
+    def account_prefix(user_id):
+        # Existing installations have a 64-character session_id and no owner column.
+        return f"u{int(user_id)}:"
+
     def to_dict(self):
         return {
             "id": self.id,

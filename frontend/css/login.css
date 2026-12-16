@@ -1,0 +1,55 @@
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+body{background:#fcfcf9;color:#163532;font:15px Arial,"PingFang SC","Microsoft YaHei",sans-serif}
+main{display:grid;grid-template-columns:52% 48%;min-height:100vh;min-height:100svh}
+.cover,.panel{position:relative;display:flex;flex-direction:column}
+.cover{overflow:hidden;isolation:isolate;color:#fcfbec;padding:6vh 5vw;background:radial-gradient(ellipse at 75% 62%,#226255,transparent 63%),#083830}
+.brand,.options,label,.field,button,footer,.eyebrow{display:flex;align-items:center}
+.brand{font-size:24px;letter-spacing:3px;font-weight:600;gap:12px}
+svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65;width:20px;height:20px;flex:none}
+.brand svg{width:33px;height:33px;stroke-width:2.2;color:#bbebb9}
+.brand small,footer,.eyebrow{font:600 11px Arial;letter-spacing:2.6px}
+.brand small{padding-top:4px}
+.headline{margin-top:8vh}
+h1{font-size:clamp(40px,min(4.1vw,7vh),78px);font-weight:500;line-height:1.32;letter-spacing:.06em;font-family:"Songti SC","STSong","SimSun",serif}
+h1 span{color:#d9ea85}
+.art{position:absolute;z-index:-1;bottom:4%;right:0;height:68%;width:100%;object-fit:contain;object-position:right bottom}
+footer{margin-top:auto;color:#c2dad0;gap:18px;font-size:10px;letter-spacing:1.6px}
+footer span{font:13px "Microsoft YaHei",sans-serif;letter-spacing:2px}
+footer i{width:42px;height:1px;background:#81a79c}
+.panel{align-items:center;justify-content:center;padding:76px 32px 90px}
+form{width:min(100%,390px)}
+.eyebrow{color:#226655;gap:12px}
+.eyebrow:before{content:"";width:25px;height:2px;background:currentColor}
+h2{font-size:34px;letter-spacing:1px;margin:16px 0 10px}
+p{color:#647572;line-height:1.6;margin-bottom:36px}
+label{font-size:14px;font-weight:600;gap:8px}
+.field{background:white;border:1px solid #cfdbd6;border-radius:10px;margin:10px 0 22px;padding:0 15px;gap:12px;color:#70847f;transition:.16s}
+.field:focus-within{border-color:#137462;box-shadow:0 0 0 4px #12745c14;color:#137462}
+input,button{font:inherit;color:inherit}
+.field input{outline:none;border:none;background:transparent;min-width:0;flex:1;height:52px}
+input::placeholder{color:#81918e;font-size:14px}
+button{cursor:pointer;background:none;padding:0;border:none;color:#086454}
+button:focus-visible{outline:3px solid #52a292;outline-offset:3px}
+#eye{height:44px;width:38px;justify-content:center;margin-right:-9px;color:inherit}
+#eye[aria-pressed=true] .slash{display:none}
+.options{justify-content:space-between;font-size:14px}
+.options label{font-weight:400;cursor:pointer;color:#455d57}
+input[type=checkbox]{margin:0;width:16px;height:16px;accent-color:#116453}
+#error{min-height:38px;color:#ae382a;font-size:13px;line-height:1.55;padding:9px 0}
+#submit{height:54px;border-radius:10px;background:#0b594c;color:white;width:100%;font-weight:600;letter-spacing:3px;justify-content:center;position:relative;transition:.2s}
+#submit svg{position:absolute;right:20px;transition:.2s}
+#submit:hover{background:#06483e}
+#submit:hover svg{right:16px}
+#submit:disabled{opacity:.65;cursor:wait}
+.signature{position:absolute;bottom:6vh;color:#6b7d78;letter-spacing:1px}
+@media(max-width:800px){
+ main{display:flex;flex-direction:column}
+ .cover{padding:23px 7%;height:clamp(164px,24svh,220px)}
+ .brand{font-size:19px;gap:8px}.brand svg{width:25px;height:25px}.brand small{font-size:9px}
+ .headline{margin-top:auto}h1{font-size:clamp(24px,6vw,32px)}
+ .art{height:92%;right:0;width:62%}footer{display:none}
+ .panel{padding:38px 7% 22px;flex:1;justify-content:flex-start}
+ h2{font-size:28px;margin-top:0}.eyebrow{display:none}p{margin-bottom:24px}
+ .signature{position:static;margin-top:35px}.field{margin-bottom:18px}
+}

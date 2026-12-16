@@ -11,7 +11,7 @@ class User(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     username = Column(String(50), unique=True, nullable=False, comment="登录名")
-    password = Column(String(128), nullable=False, comment="密码(sha256)")
+    password = Column(String(128), nullable=False, comment="密码摘要")
     nickname = Column(String(50), default="", comment="昵称")
     role = Column(String(20), default="admin", comment="角色 admin/user")
     phone = Column(String(20), default="")

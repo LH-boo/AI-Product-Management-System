@@ -118,6 +118,10 @@
       throw new Error('网络请求失败，请确认后端服务已在 8000 端口启动');
     }
 
+    if (res.status === 401) {
+      location.replace('login.html');
+      throw new Error('登录已过期');
+    }
     var json;
     try {
       json = await res.json();

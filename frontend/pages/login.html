@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>登录 · 衡序商品管理</title>
+  <link rel="stylesheet" href="../css/login.css">
+</head>
+<body>
+  <main>
+    <section class="cover" aria-label="衡序商品管理">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m2 9 14-7 14 7-14 7zM2 16l14 7 14-7M2 23l14 7 14-7"/></svg>
+        衡序 <small>HENGXU</small>
+      </div>
+      <div class="headline"><h1>一仓一物，<br>井然有序<span>。</span></h1></div>
+      <img src="../assets/warehouse.svg" alt="" class="art">
+      <footer><span>商品运营中心</span><i></i> INVENTORY &amp; COMMERCE</footer>
+    </section>
+    <section class="panel">
+      <form id="login" method="post" action="/api/auth/login">
+        <div class="eyebrow">WORKSPACE</div>
+        <h2>登录工作台</h2>
+        <p id="hint">使用你的衡序账号继续</p>
+        <label for="username">账号</label>
+        <div class="field">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-5h4a6 6 0 0 1 6 5v2"/></svg>
+          <input id="username" autocomplete="username" placeholder="请输入账号" maxlength="50" required>
+        </div>
+        <label for="password">密码</label>
+        <div class="field">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 1 1 10 0v3M12 15v2"/></svg>
+          <input type="password" id="password" autocomplete="current-password" placeholder="请输入密码" maxlength="256" required>
+          <button type="button" id="eye" aria-label="显示密码" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
+          </button>
+        </div>
+        <div class="options">
+          <label><input type="checkbox" id="remember">保持登录 7 天</label>
+          <button type="button" id="help">无法登录？</button>
+        </div>
+        <div role="alert" id="error"></div>
+        <button id="submit" type="submit"><span>登录</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+      </form>
+      <small class="signature">衡序商品管理系统</small>
+    </section>
+  </main>
+  <script src="../js/login.js"></script>
+</body>
+</html>

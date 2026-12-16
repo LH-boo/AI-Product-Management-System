@@ -217,7 +217,7 @@ def _save_log(
     session = db or SessionLocal()
     try:
         row = AgentLog(
-            session_id=session_id,
+            session_id=AgentLog.account_prefix(session.info.get("user_id", 0)) + session_id,
             question=question,
             agent=AGENT_NAME,
             tool_name=",".join(call["tool"] for call in tool_calls),

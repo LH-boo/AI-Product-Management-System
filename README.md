@@ -1,5 +1,14 @@
 # AI 智能商品管理系统
 
+### 登录工作台
+
+启动后端后访问 http://127.0.0.1:8000/ 。前端和 API 由同一服务提供，业务 API 需要登录 Cookie。已有 users 账号可直接使用，首次登录会将旧 SHA-256 摘要升级为带独立盐的 PBKDF2。未勾选保持登录时会话最多 8 小时，勾选后为 7 天。演示 SQL 的初始账号仅供本地调试，部署前请修改密码。空数据库可在 backend 下执行 python manage_login.py 初始化管理员或重设密码。无需重新导入 SQL。GitHub Pages 只提供静态样式预览。
+
+聊天记录和工具调用记录按登录账号隔离。升级前未标明账号的记录保留在数据库中，不自动归给任何用户。
+
+登录回归测试在 backend 下执行 python -m unittest test_login。界面测试可选安装 playwright 并使用本机 Edge 执行 python check_login_ui.py。
+
+
 当前版本采用 LangChain 工具和 LangGraph 编排，知识库使用 Chroma、Elasticsearch、动态加权 RRF 和本地重排。请优先阅读 [混合检索部署与测试](HYBRID.md)，下方旧版向量检索配置已被替代。
 
 **本地双模型部署请查看 [AutoDL 指南](AUTODL.md)**。复制 .env.example，配置意图权重和本地 Qwen 8B。下方云端示例仅适用于关闭意图模型的旧模式。

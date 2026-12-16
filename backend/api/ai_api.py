@@ -1,9 +1,9 @@
 """AI 中心接口 /api/ai（问答 / Agent 调用链 / 会话历史）"""
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from database import get_db
+from api.auth_api import account_db
 from services import ai_service, intent
 from utils.response import fail, ok
 
@@ -13,7 +13,7 @@ router = APIRouter(prefix="/api/ai", tags=["AI助手"])
 class ChatIn(BaseModel):
     """普通问答入参"""
     question: str
-    session_id: str = "default"
+    session_id: str = Field("default", max_length=50)
 
 
 @router.get("/models")
@@ -68,7 +68,7 @@ def classify(payload: ChatIn):
 
 
 @router.post("/chat")
-def chat(payload: ChatIn, db: Session = Depends(get_db)):
+def chat(payload: ChatIn, db: Session = Depends(account_db)):
     """自动问答，配置意图模型后按意图分流"""
     if not payload.question or not payload.question.strip():
         return fail("问题不能为空")
@@ -80,7 +80,7 @@ def chat(payload: ChatIn, db: Session = Depends(get_db)):
 
 
 @router.get("/trace")
-def trace(limit: int = Query(20, ge=1, le=200), db: Session = Depends(get_db)):
+def trace(limit: int = Query(20, ge=1, le=200), db: Session = Depends(account_db)):
     """Agent 调用链（倒序，Agent调用链页面使用）"""
     try:
         return ok(ai_service.get_trace(limit, db))
@@ -92,7 +92,7 @@ def trace(limit: int = Query(20, ge=1, le=200), db: Session = Depends(get_db)):
 def history(
     session_id: str = Query("default", description="会话id"),
     limit: int = Query(20, ge=1, le=200),
-    db: Session = Depends(get_db),
+    db: Session = Depends(account_db),
 ):
     """会话历史"""
     try:
