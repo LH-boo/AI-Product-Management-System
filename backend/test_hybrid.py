@@ -33,6 +33,25 @@ class HybridTests(unittest.TestCase):
         with patch("rag.local_models.predict", return_value=[-1., 4., 1.]):
             self.assertEqual(hybrid.rerank("a", hits, 1)[0]["score"], 4.)
 
+    def test_evaluation(self):
+        from rag.evaluation import evaluate, Batch, metrics
+        rows = [{"source": x} for x in ["x", "x", "y", "z"]]
+        scores = metrics(rows, ["y", "z"], 2)
+        self.assertEqual(scores["recall"], 0.5)
+        self.assertEqual(scores["mrr"], 0.5)
+        self.assertAlmostEqual(scores["ndcg"], .3868528, places=6)
+        dense, sparse = row(0), dict(row(1), source="other.md")
+        with patch("rag.vector_store.count", return_value=2), patch(
+            "rag.evaluation.embed_query", return_value=[1.]
+        ), patch("rag.vector_store.query", return_value=[dense]), patch(
+            "rag.hybrid.lexical", return_value=[sparse]
+        ), patch("rag.local_models.predict", return_value=[0., 1.]):
+            results = evaluate(Batch(k=1, examples=[{"question":"HX-1001","sources":["other.md"]}]))
+        self.assertEqual(len(results["summary"]), 5)
+        self.assertEqual(results["summary"]["动态 RRF"]["recall"], 1.)
+        self.assertEqual(results["summary"]["等权 RRF"]["recall"], 0.)
+        self.assertEqual(results["summary"]["动态 RRF + 重排"]["recall"], 0.)
+
     def test_chroma(self):
         import chromadb
         from chromadb.config import Settings
@@ -151,4 +170,10 @@ class HybridTests(unittest.TestCase):
             self.assertEqual(found["sources"], ["products/test.md"])
             self.assertEqual(found["results"][0]["bm25_rank"], 1)
             self.assertEqual(found["results"][0]["dense_rank"], 1)
+            from rag.evaluation import Batch, evaluate
+            with patch("rag.local_models.predict", return_value=[.75]):
+                report = evaluate(Batch(examples=[{"question":"SKU-9876","sources":["products/test.md"]}]))
+            self.assertEqual(len(report["summary"]), 5)
+            for scores in report["summary"].values():
+                self.assertEqual(scores["recall"], 1.)
         engine.dispose()

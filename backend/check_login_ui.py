@@ -43,6 +43,17 @@ with patch("api.auth_api.SessionLocal", sessions), sync_playwright() as pw:
         page.fill("#password","local-test")
         page.press("#password","Enter")
         page.wait_for_url("**/dashboard.html")
+        page.goto("http://localhost/pages/evaluation.html")
+        page.fill("#samples", "库存 | stock.md")
+        with patch("rag.evaluation.evaluate", return_value={
+            "k":4,"encoder":"测试","summary":{"Chroma":{"recall":1,"mrr":1,"ndcg":1}},
+            "details":[{"question":"库存","sources":["stock.md"],"scores":{}}]
+        }):
+            page.click("#run")
+            page.locator("#report details").wait_for()
+        page.goto("http://localhost/pages/ai.html")
+        page.click("#clearBtn")
+        page.get_by_text("新会话已开启",exact=False).wait_for()
         page.get_by_text("退出登录").click()
         page.wait_for_url("**/login.html")
         assert not page.context.cookies()

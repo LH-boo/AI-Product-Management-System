@@ -88,6 +88,11 @@ def trace(limit: int = Query(20, ge=1, le=200), db: Session = Depends(account_db
         return fail(f"查询调用链失败：{exc}")
 
 
+@router.get("/conversations")
+def conversations(db: Session = Depends(account_db)):
+    return ok(ai_service.conversations(db))
+
+
 @router.get("/history")
 def history(
     session_id: str = Query("default", description="会话id"),

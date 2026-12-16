@@ -21,7 +21,7 @@ def isolated_app():
         model.__table__.create(engine)
     sessions = sessionmaker(bind=engine)
     with sessions.begin() as db:
-        db.add(User(username="tester", nickname="测试员", password=digest("local-test")))
+        db.add(User(username="tester", role="admin", nickname="测试员", password=digest("local-test")))
     def database():
         with sessions() as db:
             yield db
@@ -75,6 +75,38 @@ class LoginTests(unittest.TestCase):
             for endpoint in ("history", "trace"):
                 rows = self.client.get("/api/ai/"+endpoint).json()["data"]
                 self.assertEqual([(r["question"], r["session_id"]) for r in rows], [(name, "default")])
+
+    def test_permissions(self):
+        from api.auth_api import permitted
+        self.assertTrue(permitted("operations", "POST", "/api/orders"))
+        self.assertFalse(permitted("operations", "POST", "/api/inventory/in"))
+        self.assertTrue(permitted("warehouse", "POST", "/api/inventory/in"))
+        self.assertFalse(permitted("warehouse", "DELETE", "/api/products/2"))
+        self.client.post("/api/auth/login", json=self.body)
+        with self.sessions.begin() as db:
+            db.get(User, 1).role = "user"
+        for path in ["/api/ai/rag/evaluate", "/api/ai/models/check", "/api/ai/mcp/call",
+                     "/api/ai/rag/reindex", "/api/products"]:
+            self.assertEqual(self.client.post(path, json={}).status_code, 403)
+        self.assertEqual(self.client.get("/api/logs").status_code, 403)
+        with self.sessions.begin() as db:
+            db.get(User, 1).role = "operations"
+        self.assertEqual(self.client.put("/api/products/1", json={"stock":10}).status_code, 403)
+        self.assertEqual(self.client.delete("/api/products/1").status_code, 403)
+        self.assertEqual(self.client.get("/api/ai/history").status_code, 200)
+
+    def test_conversation(self):
+        self.client.post("/api/auth/login", json=self.body)
+        with patch("services.intent.enabled", return_value=True), patch(
+            "services.intent.predict", return_value={"label":"chat","route":"chat"}
+        ) as predict, patch("services.ai_service.chat", side_effect=["商品 A", "商品 A 有多少库存", "10 件", "独立回答"]) as chat:
+            for sid,q in [("a","哪个商品热销"),("a","它呢"),("b","另一件")]:
+                data = self.client.post("/api/ai/chat", json={"question":q,"session_id":sid}).json()["data"]
+                self.assertTrue(data["answer"])
+            self.assertEqual(predict.call_args_list[1].args[0], "商品 A 有多少库存")
+            self.assertEqual(chat.call_args_list[1].args[0][-2]["content"], "商品 A")
+            self.assertEqual(len(chat.call_args_list[-1].args[0]), 2)
+            self.assertEqual([r["title"] for r in self.client.get("/api/ai/conversations").json()["data"]], ["另一件","它呢"])
 
     def test_disabled(self):
         self.assertEqual(self.client.post("/api/auth/login", json={**self.body,"password":"wrong"}).status_code, 401)

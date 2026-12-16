@@ -1,7 +1,8 @@
 """商品管理接口 /api/products"""
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
+from api.auth_api import error
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -91,17 +92,21 @@ def get_product(product_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("")
-def create_product(payload: ProductCreate, db: Session = Depends(get_db)):
+def create_product(request: Request, payload: ProductCreate, db: Session = Depends(get_db)):
     """新建商品（同时创建库存记录）"""
     if not payload.name or not payload.name.strip():
         return fail("商品名称不能为空")
+    if request.state.user["role"] != "admin" and (payload.stock or payload.safe_stock != 20):
+        return error(403, "请由仓库人员办理入库")
     data = product_service.create_product(db, payload.model_dump())
     return ok(data, "创建成功")
 
 
 @router.put("/{product_id}")
-def update_product(product_id: int, payload: ProductUpdate, db: Session = Depends(get_db)):
+def update_product(request: Request, product_id: int, payload: ProductUpdate, db: Session = Depends(get_db)):
     """修改商品"""
+    if request.state.user["role"] != "admin" and (payload.stock is not None or payload.safe_stock is not None):
+        return error(403, "运营账号不能直接修改库存")
     data = product_service.update_product(db, product_id, payload.model_dump(exclude_unset=True))
     if not data:
         return fail("商品不存在")

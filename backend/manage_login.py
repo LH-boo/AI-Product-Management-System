@@ -7,7 +7,11 @@ from models.user import User
 
 
 def main():
-    username = input("管理员账号 [admin]：").strip() or "admin"
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--role", choices=("admin", "operations", "warehouse", "user"))
+    args = parser.parse_args()
+    username = input("账号 [admin]：").strip() or "admin"
     if len(username) > 50:
         raise SystemExit("账号过长")
     init_db()
@@ -19,10 +23,16 @@ def main():
         if not 12 <= len(password) <= 256 or password != getpass("再次输入："):
             raise SystemExit("密码长度不符合要求或两次输入不同，未保存")
         if not user:
-            user = User(username=username, role="admin", nickname="管理员")
+            user = User(username=username, role=args.role or ("admin" if username == "admin" else "user"), nickname=username)
             db.add(user)
         else:
             db.query(LoginSession).filter_by(user_id=user.id).delete()
+        if args.role:
+            if user.role == "admin" and args.role != "admin" and not db.query(User).filter(
+                User.role == "admin", User.status == 1, User.id != user.id
+            ).first():
+                raise SystemExit("请至少保留一个可用管理员")
+            user.role = args.role
         user.password = password_hash(password)
         db.commit()
         print("已保存")

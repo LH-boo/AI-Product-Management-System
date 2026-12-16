@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>检索评估 · 衡序</title>
+  <link rel="stylesheet" href="../css/common.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/ai.css">
+  <style>
+    .bench{display:grid;grid-template-columns:minmax(280px, 34%) minmax(0,1fr);gap:22px;align-items:start}
+    .bench label,.bench textarea{display:block;width:100%;margin-bottom:12px}
+    #samples{min-height:210px;resize:vertical;padding:14px;line-height:1.7;font:14px/1.7 monospace}
+    #report td{font-variant-numeric:tabular-nums;white-space:nowrap}
+    #report progress{width:58px;height:8px;accent-color:var(--primary);margin-right:8px}
+    #report details{border-top:1px solid var(--border);padding:14px 0;line-height:1.9;overflow-wrap:anywhere}
+    #report summary{cursor:pointer;font-weight:600}
+    #state{margin-bottom:16px;line-height:1.6}
+    .bench .card{min-width:0}
+    @media(max-width:1120px){.bench{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div id="app-layout"></div>
+  <main class="page-content">
+    <div class="page-header"><h2>检索评估</h2><p>用同一批问题比较五种检索策略，按来源文档去重。</p></div>
+    <div class="bench">
+      <form id="bench" class="card">
+        <div class="card-head"><strong>评估集</strong><a class="btn-text" href="rag.html">查看知识库 →</a></div>
+        <div class="card-body">
+          <label for="samples">每行一个问题，竖线后填写正确来源路径，多份用英文逗号分隔。</label>
+          <textarea class="form-control" id="samples" required placeholder="退货期限是多久？ | after_sale/退货.md"></textarea>
+          <label for="depth">每题取前 K 份文档</label>
+          <input class="form-control" id="depth" type="number" min="1" max="20" required value="4">
+          <button id="run" class="btn btn-primary mt-16">运行评估</button>
+        </div>
+      </form>
+      <section class="card">
+        <div class="card-head"><strong>检索表现</strong><button class="btn-text" id="download" disabled>导出 JSON</button></div>
+        <div class="card-body">
+          <p id="state" role="status">提交 1 至 30 个问题，结果将在此显示。</p>
+          <div id="report"></div>
+          <p class="ai-meta">Recall 衡量找回多少正确文档，MRR 关注首次命中位置，NDCG 衡量正确文档的整体排序。三项均取各题平均值，越高越好。</p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="../js/api.js"></script>
+  <script src="../js/common.js"></script>
+  <script src="../js/evaluation.js"></script>
+</body></html>

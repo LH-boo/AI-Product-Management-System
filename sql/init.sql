@@ -16,7 +16,7 @@ CREATE TABLE `users` (
     `username`   VARCHAR(50)  NOT NULL COMMENT '登录名',
     `password`   VARCHAR(128) NOT NULL COMMENT '密码(sha256)',
     `nickname`   VARCHAR(50)  DEFAULT '' COMMENT '昵称',
-    `role`       VARCHAR(20)  DEFAULT 'admin' COMMENT '角色',
+    `role`       VARCHAR(20)  DEFAULT 'user' COMMENT '角色',
     `phone`      VARCHAR(20)  DEFAULT '',
     `email`      VARCHAR(100) DEFAULT '',
     `status`     TINYINT      DEFAULT 1 COMMENT '1正常 0禁用',

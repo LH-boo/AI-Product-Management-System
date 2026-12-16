@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from config import settings
 from database import get_db
 from models.knowledge_document import KnowledgeDocument
-from rag import rag_search, vector_store
+from rag import rag_search, vector_store, evaluation
 from rag.document_loader import DEFAULT_CATEGORIES, SUPPORTED_SUFFIX
 from utils.response import fail, ok
 
@@ -29,6 +29,15 @@ class SearchIn(BaseModel):
     """检索/问答入参"""
     question: str
     top_k: Optional[int] = None
+
+
+@router.post("/evaluate")
+def evaluate(payload: evaluation.Batch):
+    try:
+        return ok(evaluation.evaluate(payload))
+    except Exception:
+        logger.exception("检索评估失败")
+        return fail("评估失败，请确认双索引、向量模型和重排模型可用")
 
 
 @router.post("/search")

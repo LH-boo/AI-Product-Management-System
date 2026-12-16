@@ -72,6 +72,31 @@ def error(status, message):
     return JSONResponse({"code": status, "message": message, "data": None}, status_code=status)
 
 
+# Roles govern mutations. Business read access is shared within this installation.
+WRITES = {
+    "operations": {"products", "categories", "orders", "customers"},
+    "warehouse": {"inventory"},
+    "user": set(),
+}
+QUERIES = {"/api/ai/chat", "/api/ai/agent/chat", "/api/ai/intent",
+           "/api/ai/rag/search", "/api/ai/rag/ask"}
+
+
+def permitted(role, method, path):
+    path = path.rstrip("/")
+    if role == "admin":
+        return True
+    if path in {"/api/logs", "/api/ai/models", "/api/ai/mcp/tools"}:
+        return False
+    if method in {"GET", "HEAD", "OPTIONS"}:
+        return True
+    if method == "POST" and path in QUERIES:
+        return True
+    if method == "DELETE" and path.startswith("/api/products/"):
+        return False
+    return path.split("/")[2] in WRITES.get(role, set()) if path.startswith("/api/") else False
+
+
 async def protect(request: Request, call_next):
     path = request.url.path
     public = path in ("/api/health", "/api/auth/login", "/api/auth/logout", "/pages/login.html")
@@ -88,6 +113,8 @@ async def protect(request: Request, call_next):
             if path.startswith("/api/"):
                 return error(401, "请重新登录")
             return RedirectResponse("/pages/login.html", status_code=303)
+        if not permitted(request.state.user["role"], request.method, path):
+            return error(403, "当前角色没有此操作权限")
     if path in ("/", "/index.html"):
         return RedirectResponse("/pages/dashboard.html", status_code=303)
     response = await call_next(request)

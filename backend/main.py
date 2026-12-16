@@ -81,7 +81,7 @@ async def global_exception_handler(request: Request, exc: Exception):
     logger.exception("请求异常：%s %s", request.method, request.url.path)
     return JSONResponse(
         status_code=200,
-        content={"code": 500, "message": f"服务器异常：{exc}", "data": None},
+        content={"code": 500, "message": "服务器异常，请联系管理员查看日志", "data": None},
     )
 
 

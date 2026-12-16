@@ -29,11 +29,11 @@ def weights(text, dense, sparse):
     return .55, .45
 
 
-def fuse(text, dense, sparse, k=60):
+def fuse(text, dense, sparse, k=60, *, fixed=False):
     if k < 1:
         raise ValueError("RRF_K 必须大于 0")
     merged = {}
-    wd, ws = weights(text, dense, sparse)
+    wd, ws = (.5, .5) if fixed else weights(text, dense, sparse)
     for channel, hits, weight in (("dense", dense, wd), ("bm25", sparse, ws)):
         for rank, hit in enumerate(hits, 1):
             key = identity(hit)

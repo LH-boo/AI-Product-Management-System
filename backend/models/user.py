@@ -13,7 +13,7 @@ class User(Base):
     username = Column(String(50), unique=True, nullable=False, comment="登录名")
     password = Column(String(128), nullable=False, comment="密码摘要")
     nickname = Column(String(50), default="", comment="昵称")
-    role = Column(String(20), default="admin", comment="角色 admin/user")
+    role = Column(String(20), default="user", comment="admin/operations/warehouse/user")
     phone = Column(String(20), default="")
     email = Column(String(100), default="")
     status = Column(Integer, default=1, comment="1正常 0禁用")
